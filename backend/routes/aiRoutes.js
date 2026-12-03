@@ -13,6 +13,7 @@ import {
   meetingPrepBrief,
   revenueInsights,
 } from "../controllers/aiController.js";
+import { getStats, clearCache } from "../services/llmCache.js";
 
 const router = express.Router();
 
@@ -30,8 +31,17 @@ router.post("/auto-tag", autoTagContact);
 router.post("/meeting-prep", meetingPrepBrief);
 router.post("/insights", revenueInsights);
 
-router.get("/models", async (_req, res) => {
-  try {
+// LLM cache observability: hits/misses/coalesced + manual clear.
+router.get("/cache-stats", (_req, res) => {
+  res.json({ cache: getStats() });
+});
+
+router.post("/cache-clear", (_req, res) => {
+  clearCache();
+  res.json({ ok: true, cache: getStats() });
+});
+
+router.get("/models", async (_req, res) => {  try {
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) return res.status(503).json({ error: "GROQ_API_KEY not set" });
     const response = await fetch("https://api.groq.com/openai/v1/models", {

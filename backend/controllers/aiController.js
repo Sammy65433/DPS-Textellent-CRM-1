@@ -1,3 +1,5 @@
+import { cached, makeKey, getStats } from "../services/llmCache.js";
+
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models";
 
@@ -36,16 +38,66 @@ async function getAvailableModels(apiKey) {
   }
 }
 
+// Model list rarely changes — cache it so we don't hit /models on every AI call.
+async function getAvailableModelsCached(apiKey) {
+  const key = `models|${apiKey.slice(0, 8)}`;
+  return cached(key, () => getAvailableModels(apiKey), { force: false });
+}
+
+/**
+ * Robustly extract JSON from an LLM response.
+ * Handles: ```json fences, leading prose, trailing prose, single-quoted strings,
+ * trailing commas. Returns the parsed value or null.
+ */
+export function parseLlmJson(text) {
+  if (typeof text !== "string") return null;
+  let s = text.trim();
+  if (!s) return null;
+
+  // Strip markdown code fences.
+  s = s.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+  // Direct parse first.
+  try { return JSON.parse(s); } catch { /* continue */ }
+
+  // Grab the outermost {...} or [...] block.
+  const objMatch = s.match(/\{[\s\S]*\}/);
+  const arrMatch = s.match(/\[[\s\S]*\]/);
+  const candidate = objMatch
+    ? objMatch[0]
+    : arrMatch
+      ? arrMatch[0]
+      : null;
+
+  if (candidate) {
+    try { return JSON.parse(candidate); } catch { /* continue */ }
+
+    // Last resort: tolerate trailing commas and single quotes.
+    const relaxed = candidate
+      .replace(/,\s*([}\]])/g, "$1")
+      .replace(/([{,]\s*)(['"])?([A-Za-z0-9_ -]+)\2(\s*:)/g, '$1"$3"$4')
+      .replace(/'([^']*)'/g, '"$1"');
+    try { return JSON.parse(relaxed); } catch { /* fall through */ }
+  }
+  return null;
+}
+
 async function groqGenerate(prompt, maxTokens = 500, temperature = 0.7) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error("GROQ_API_KEY not set");
 
-  // Fetch available models dynamically
-  let models = await getAvailableModels(apiKey);
+  // Serve identical requests from memory + coalesce concurrent duplicates.
+  // Key includes maxTokens/temperature so different settings don't collide.
+  const key = makeKey(prompt, maxTokens, temperature, apiKey.slice(0, 8));
+  return cached(key, () => groqGenerateUncached(prompt, maxTokens, temperature, apiKey));
+}
+
+async function groqGenerateUncached(prompt, maxTokens, temperature, apiKey) {
+  // Fetch available models dynamically (cached by groqGenerate wrapper below)
+  let models = await getAvailableModelsCached(apiKey);
   if (models.length === 0) {
     models = ["llama-3.3-70b-versatile"];
   }
-  console.log("Available Groq models:", models.join(", "));
 
   for (const model of models) {
     try {
@@ -244,13 +296,11 @@ Company info (use when relevant): DPS Professional Tax Services, Trusted tax and
 Do not include any explanation or markdown. Just the JSON.`;
 
     const text = await groqGenerate(prompt, 300, 0.8);
-    const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
-    try {
-      const parsed = JSON.parse(cleaned);
+    const parsed = parseLlmJson(text);
+    if (parsed && typeof parsed === "object") {
       return res.json({ subject: parsed.subject, body: parsed.body });
-    } catch {
-      return res.json({ subject: "DPS Update", body: text });
     }
+    return res.json({ subject: "DPS Update", body: text });
   } catch (error) {
     console.error("Campaign copy generation failed:", error);
     return res.status(500).json({ error: "Could not generate campaign copy. " + error.message });
@@ -295,7 +345,7 @@ Do not include markdown or explanation outside the JSON.`;
 
     const text = await groqGenerate(prompt, 500, 0.2);
     try {
-      const parsed = JSON.parse(text.replace(/```json\n?/g, "").replace(/```\n?/g, ""));
+      const parsed = parseLlmJson(text);
       return res.json({
         matchedIds: Array.isArray(parsed.matchedIds) ? parsed.matchedIds : [],
         explanation: parsed.explanation || "",
@@ -360,7 +410,7 @@ If no suggestions, return []. No markdown, just JSON.`;
 
     const text = await groqGenerate(prompt, 600, 0.6);
     try {
-      const parsed = JSON.parse(text.replace(/```json\n?/g, "").replace(/```\n?/g, ""));
+      const parsed = parseLlmJson(text);
       return res.json({ suggestions: Array.isArray(parsed) ? parsed : [] });
     } catch {
       return res.json({ suggestions: [] });
@@ -399,17 +449,7 @@ Parse the request and return ONLY a JSON object:
 If a field can't be determined, use null. Do not include markdown or explanation.`;
 
     const text = await groqGenerate(prompt, 300, 0.3);
-    let parsed = null;
-    const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
-    try {
-      parsed = JSON.parse(cleaned);
-    } catch {
-      // Try to extract a JSON object from the text
-      const match = cleaned.match(/\{[\s\S]*\}/);
-      if (match) {
-        try { parsed = JSON.parse(match[0]); } catch { parsed = null; }
-      }
-    }
+    const parsed = parseLlmJson(text);
     if (parsed && typeof parsed === "object") {
       return res.json({ suggestion: parsed });
     }
@@ -451,19 +491,12 @@ Return ONLY a JSON array of 3 strings (the suggested replies). No markdown, just
 Example: ["Thanks for reaching out! We'll get back to you shortly.", "Your documents have been received. We'll review them by Friday.", "Let's schedule a follow-up call. What time works for you?"]`;
 
     const text = await groqGenerate(prompt, 300, 0.7);
-    try {
-      const parsed = JSON.parse(text.replace(/```json\n?/g, "").replace(/```\n?/g, ""));
-      return res.json({ suggestions: Array.isArray(parsed) ? parsed : [] });
-    } catch {
-      const match = text.match(/\[[\s\S]*\]/);
-      if (match) {
-        try {
-          const parsed = JSON.parse(match[0]);
-          return res.json({ suggestions: Array.isArray(parsed) ? parsed : [] });
-        } catch { /* fall through */ }
-      }
-      return res.json({ suggestions: [text] });
+    const parsed = parseLlmJson(text);
+    if (Array.isArray(parsed)) {
+      return res.json({ suggestions: parsed });
     }
+    // Not JSON — fall back to the raw text as a single suggestion.
+    return res.json({ suggestions: [text] });
   } catch (error) {
     console.error("Smart reply failed:", error);
     return res.status(500).json({ error: "Could not generate replies. " + error.message });
@@ -504,19 +537,8 @@ Example: ["new-client", "1099-filer", "needs-follow-up", "real-estate"]
 No markdown, just JSON array.`;
 
     const text = await groqGenerate(prompt, 150, 0.5);
-    try {
-      const parsed = JSON.parse(text.replace(/```json\n?/g, "").replace(/```\n?/g, ""));
-      return res.json({ tags: Array.isArray(parsed) ? parsed : [] });
-    } catch {
-      const match = text.match(/\[[\s\S]*\]/);
-      if (match) {
-        try {
-          const parsed = JSON.parse(match[0]);
-          return res.json({ tags: Array.isArray(parsed) ? parsed : [] });
-        } catch { /* fall through */ }
-      }
-      return res.json({ tags: [] });
-    }
+    const parsed = parseLlmJson(text);
+    return res.json({ tags: Array.isArray(parsed) ? parsed : [] });
   } catch (error) {
     console.error("Auto-tag failed:", error);
     return res.status(500).json({ error: "Could not suggest tags. " + error.message });
@@ -618,7 +640,7 @@ No markdown, just JSON.`;
 
     const text = await groqGenerate(prompt, 600, 0.6);
     try {
-      const parsed = JSON.parse(text.replace(/```json\n?/g, "").replace(/```\n?/g, ""));
+      const parsed = parseLlmJson(text);
       return res.json({ insights: Array.isArray(parsed) ? parsed : [] });
     } catch {
       return res.json({ insights: [] });

@@ -17,6 +17,16 @@ async function apiResponse(response) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    // Session is dead (expired token or rotated JWT_SECRET) — force a clean
+    // re-login instead of leaving the user on a page full of 401 errors.
+    if (response.status === 401) {
+      const atLogin = window.location.pathname === "/login";
+      if (!atLogin) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.assign("/login");
+      }
+    }
     throw new Error(data.message || data.error || "CRM request failed.");
   }
 
