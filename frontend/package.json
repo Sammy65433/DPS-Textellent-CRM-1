@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:wasm": "./build-wasm.sh",
+    "test:wasm": "cd wasm-search && cargo test --release"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

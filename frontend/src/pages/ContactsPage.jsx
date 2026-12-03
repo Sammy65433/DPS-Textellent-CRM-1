@@ -10,6 +10,7 @@ import ContactDocuments from "../components/ContactDocuments";
 import ConversationPanel from "../components/ConversationPanel";
 import AddContactForm from "../components/AddContactForm";
 import { naturalLanguageSearch, importContacts, fetchContactLists, createContactList, deleteContactList } from "../api/api";
+import { initSearchEngine, searchContactIndices } from "../search/searchEngine";
 
 function ContactsPage({
     theme,
@@ -100,9 +101,12 @@ function ContactsPage({
     }, [contacts]);
 
     const filteredContacts = useMemo(() => {
-        const search = searchTerm.toLowerCase();
+        // Rust/WASM-accelerated search (JS fallback if WASM not built yet).
+        const searchMatches = searchContactIndices(searchTerm, contacts);
 
-        let base = contacts.filter((contact) => {
+        let base = contacts.filter((contact, idx) => {
+            if (!searchMatches.has(idx)) return false;
+
             if (activeList) {
                 const list = contactLists.find((l) => l._id === activeList);
                 if (list && Array.isArray(list.contactIds)) {
@@ -110,20 +114,7 @@ function ContactsPage({
                     if (!idSet.has(String(contact._id))) return false;
                 }
             }
-            const fullName =
-                `${contact.firstName || ""} ${contact.lastName || ""}`.toLowerCase();
-            const phone = (contact.phone || "").toLowerCase();
-            const email = (contact.email || "").toLowerCase();
             const tags = (contact.tags || "").toLowerCase();
-            const notes = (contact.notes || "").toLowerCase();
-
-            const matchesSearch =
-                !search ||
-                fullName.includes(search) ||
-                phone.includes(search) ||
-                email.includes(search) ||
-                tags.includes(search) ||
-                notes.includes(search);
 
             const matchesTag = activeTag
                 ? tags
@@ -144,7 +135,7 @@ function ContactsPage({
                 matchesStatus = !!created && (now - created.getTime()) <= 90 * dayMs;
             }
 
-            return matchesSearch && matchesTag && matchesStatus;
+            return matchesTag && matchesStatus;
         });
 
         if (aiSearchResult && Array.isArray(aiSearchResult.matchedIds)) {
