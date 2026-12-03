@@ -119,12 +119,34 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 ### AI Chat (DPS CRM Assistant)
 - Ask anything about the CRM; knows all features
 
+### AI Performance (LLM Cache)
+- All Groq calls go through an in-memory response cache (`backend/services/llmCache.js`)
+- Identical requests (same prompt + settings) served instantly from memory for 10 min
+- Concurrent identical requests coalesced into a single upstream Groq call
+- Available-models list is cached too (no `/models` fetch on every AI call)
+- Failed/"high demand" responses and empty strings are never cached
+- LRU-bounded (200 entries) with periodic expiry sweep — no unbounded memory growth
+- Config: `LLM_CACHE_TTL_MS`, `LLM_CACHE_MAX_ENTRIES`, `LLM_CACHE_DISABLED`
+- Inspect/clear: `GET /api/ai/cache-stats`, `POST /api/ai/cache-clear`
+- Hardened JSON extraction (`parseLlmJson`) handles code fences, surrounding prose,
+  trailing commas, and single quotes across all AI endpoints
+
+### Rust/WASM Contact Search
+- Contact search powered by a Rust/WASM module (`frontend/wasm-search/`)
+- Compiled with wasm-pack to `frontend/public/wasm/search_wasm.js` + `.wasm`
+- Loaded lazily at startup; falls back to an identical JS implementation when the
+  WASM package is absent, so search always works
+- Also ships a WASM CSV parser (`parse_csv`) for import-preview use
+- Build: `cd frontend && npm run build:wasm` (requires Rust + wasm-pack)
+- Test: `npm run test:wasm` (Rust) and `node test-search-engine.mjs` (JS fallback)
+
 ## Tech Stack Details
 
-- **Frontend:** React, Vite, React Router, React Bootstrap, React Icons, Recharts
+- **Frontend:** React, Vite, React Router, React Bootstrap, React Icons, Recharts, CSS
 - **Backend:** Node.js, Express, MongoDB (Mongoose), JWT, CORS
 - **Email:** Resend
-- **AI:** Groq (LLM)
+- **AI:** Groq (LLM) with in-memory response cache
+- **Search:** Rust → WebAssembly (wasm-pack), JS fallback
 - **Hosting:** Render (static site + web service)
 
 
