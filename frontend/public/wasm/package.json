@@ -1,0 +1,17 @@
+{
+  "name": "search-wasm",
+  "type": "module",
+  "description": "Rust/WASM contact search + CSV parser for the DPS CRM",
+  "version": "0.1.0",
+  "license": "MIT",
+  "files": [
+    "search_wasm_bg.wasm",
+    "search_wasm.js",
+    "search_wasm.d.ts"
+  ],
+  "main": "search_wasm.js",
+  "types": "search_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

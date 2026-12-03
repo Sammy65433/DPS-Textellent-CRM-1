@@ -34,6 +34,8 @@ wasm-pack build ./wasm-search \
 
 # wasm-pack drops a .gitignore containing "*" in the out-dir; remove it so the
 # built package is committed to git (Render does not run cargo).
-rm -f ../public/wasm/.gitignore
+# NOTE: wasm-pack resolves --out-dir relative to the crate (wasm-search/), but
+# this script has already cd'd into frontend/ — so the path here differs.
+rm -f ./public/wasm/.gitignore
 
 echo "Done. WASM search engine -> public/wasm/"
