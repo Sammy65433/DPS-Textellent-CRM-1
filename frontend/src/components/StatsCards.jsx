@@ -25,7 +25,7 @@ function StatsCards({ contacts, messages, campaigns, emails = [], dripCampaigns 
             icon: <FaComments />,
             colorClass: "stat-card-messages",
             iconClass: "stat-icon-messages",
-            to: "/contacts",
+            to: "/messages",
         },
         {
             title: "Text Blasts",
