@@ -384,6 +384,18 @@
     color: #fee2e2 !important;
 }
 
+.dashboard-page-tight .crm-card .btn-outline-dark {
+    color: #f5e7c0 !important;
+    border-color: rgba(245, 211, 108, 0.65) !important;
+}
+
+.dashboard-page-tight .crm-card .btn-outline-dark:hover,
+.dashboard-page-tight .crm-card .btn-outline-dark:focus {
+    background: rgba(245, 211, 108, 0.14) !important;
+    border-color: #f5d36c !important;
+    color: #f5e7c0 !important;
+}
+
 /* ---------- Quick actions select inside hero/panels ---------- */
 .dashboard-page-tight .crm-card .form-select,
 .dashboard-page-tight .crm-card .form-control {
