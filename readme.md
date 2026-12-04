@@ -103,6 +103,7 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - AI Revenue Insights with priority + recommendations
 
 ### Booking
+- Located in the sidebar's MAIN section alongside the other core CRM workflows
 - Full calendar (Day/Week/Month views)
 - Create/edit/cancel appointments (tax + realty) through the real DPS API connection
 - Realty rows have normalized IDs and explicitly retain their booking type, so edit/confirm/cancel requests use the realty endpoints rather than the tax endpoints

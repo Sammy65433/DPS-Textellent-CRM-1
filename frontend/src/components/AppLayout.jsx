@@ -109,6 +109,7 @@ function AppLayout({ children, theme, onToggleTheme }) {
         <NavItem to="/messages" icon={FaEnvelope} label="Messages" />
         <NavItem to="/templates" icon={FaFileAlt} label="Templates" />
         <NavItem to="/emails" icon={FaEnvelope} label="Emails" />
+        <NavItem to="/booking" icon={FaCalendarCheck} label="Booking" />
 
         {sidebarOpen && <div className="crm-sidebar__section">ACCELERATE</div>}
         <NavItem to="/media" icon={FaImage} label="Media" />
@@ -118,7 +119,6 @@ function AppLayout({ children, theme, onToggleTheme }) {
         <NavItem to="/automations" icon={FaClock} label="Birthday Greeting" />
         <NavItem to="/automations" icon={FaClock} label="Out-of-Office" />
         <NavItem to="/automations" icon={FaClock} label="After-Hours" />
-        <NavItem to="/booking" icon={FaCalendarCheck} label="Booking" />
 
         {sidebarOpen && <div className="crm-sidebar__section">ANALYZE</div>}
         <NavItem to="/analytics" icon={FaChartBar} label="Analytics" />
