@@ -31,10 +31,17 @@ import {
 } from "./middleware/authMiddleware.js";
 import contactLinkRoutes from "./routes/contactLinkRoutes.js";
 import staffDocumentRoutes from "./routes/staffDocumentRoutes.js";
+import { securityHeaders } from "./middleware/securityHeaders.js";
+import { dpsFetch } from "./services/dpsFetch.js";
 
 dotenv.config();
 
 const app = express();
+
+// Render runs behind one proxy: keep client IPs correct for the login limiter.
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use(securityHeaders);
 
 app.use(
   cors({
@@ -131,7 +138,7 @@ app.post(
       return res.status(503).json({ message: "DPS connection is not configured." });
     }
     try {
-      const upstream = await fetch(
+      const upstream = await dpsFetch(
         `${process.env.DPS_API_URL}/api/appointments/block`,
         {
           method: "POST",
@@ -167,7 +174,7 @@ app.get(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/appointments`,
         {
           headers: {
@@ -234,7 +241,7 @@ app.patch(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/appointments/${id}`,
         {
           method: "PATCH",
@@ -283,7 +290,7 @@ app.patch(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/appointments/${id}/cancel`,
         {
           method: "PATCH",
@@ -322,7 +329,7 @@ app.get(
         duration_minutes: String(req.query.duration_minutes || ""),
       });
 
-      const upstream = await fetch(
+      const upstream = await dpsFetch(
         `${process.env.DPS_API_URL}/api/appointments/staff/availability?${params}`,
         {
           headers: {
@@ -362,7 +369,7 @@ app.post(
     }
 
     try {
-      const upstream = await fetch(
+      const upstream = await dpsFetch(
         `${process.env.DPS_API_URL}/api/appointments/staff`,
         {
           method: "POST",
@@ -397,7 +404,7 @@ app.get(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/realty-appointments`,
         {
           headers: {
@@ -436,7 +443,7 @@ app.post(
     }
 
     try {
-      const upstream = await fetch(
+      const upstream = await dpsFetch(
         `${process.env.DPS_API_URL}/api/realty-appointments/staff`,
         {
           method: "POST",
@@ -471,7 +478,7 @@ app.patch(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/realty-appointments/${req.params.id}`,
         {
           method: "PATCH",
@@ -513,7 +520,7 @@ app.patch(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/realty-appointments/${req.params.id}/confirm`,
         {
           method: "PATCH",
@@ -555,7 +562,7 @@ app.patch(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/realty-appointments/${req.params.id}/cancel`,
         {
           method: "PATCH",
@@ -597,7 +604,7 @@ app.patch(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/realty-appointments/${req.params.id}/archive`,
         {
           method: "PATCH",
@@ -639,7 +646,7 @@ app.delete(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/realty-appointments/${req.params.id}`,
         {
           method: "DELETE",
@@ -684,7 +691,7 @@ app.delete(
     }
 
     try {
-      const response = await fetch(
+      const response = await dpsFetch(
         `${process.env.DPS_API_URL}/api/appointments/${encodeURIComponent(id)}/clear-message`,
         {
           method: "PATCH",
