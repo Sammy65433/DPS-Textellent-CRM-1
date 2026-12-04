@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppLayout from "./AppLayout";
+import PrepBrief from "./PrepBrief";
 import {
     FaCalendarAlt,
     FaClock,
@@ -1376,7 +1377,13 @@ async function sendAccountLinkInvitation(appointment) {
                                                             },
                                                             body: JSON.stringify({
                                                                 appointment: openedAppointment,
-                                                                contact: null,
+                                                                contact: {
+                                                                    firstName: openedAppointment?.first_name || "",
+                                                                    lastName: openedAppointment?.last_name || "",
+                                                                    email: openedAppointment?.email || "",
+                                                                    phone: openedAppointment?.phone || "",
+                                                                    notes: openedAppointment?.message || "",
+                                                                },
                                                                 messages: [],
                                                             }),
                                                         }
@@ -1396,22 +1403,7 @@ async function sendAccountLinkInvitation(appointment) {
                                         {prepBrief && (
                                             <div className="booking-note mt-2">
                                                 <strong>Prep Brief</strong>
-                                                <div className="prep-brief-content">
-                                                    {prepBrief.split("\n").map((line, i) => {
-                                                        const parts = line.split(/(\*\*[^*]+\*\*)/g);
-                                                        const rendered = parts.map((part, j) => {
-                                                            if (part.startsWith("**") && part.endsWith("**")) {
-                                                                return <strong key={j}>{part.slice(2, -2)}</strong>;
-                                                            }
-                                                            return part;
-                                                        });
-                                                        return (
-                                                            <p key={i} className="prep-brief-line">
-                                                                {rendered}
-                                                            </p>
-                                                        );
-                                                    })}
-                                                </div>
+                                                <PrepBrief text={prepBrief} />
                                             </div>
                                         )}
                                     </div>

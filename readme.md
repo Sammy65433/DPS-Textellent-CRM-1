@@ -118,6 +118,7 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - 15-minute slot increments and dynamic office hours matching the public DPS schedule (tax-season Saturday opens at 10 AM)
 - Public 90- and 120-minute bookings retain valid duration options when edited in the CRM
 - Notes field with suggested note chips
+- AI Prep Brief renders as structured, labeled sections with icons and nested bullets instead of an unstructured block of text; the appointment's client name, phone, email, and message are passed into the brief request
 - Color-coded by preparer; real estate in teal
 - Admin/secretary calendar visibility is distinguished from individual-preparer filtering in the frontend
 

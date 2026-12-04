@@ -555,15 +555,20 @@ export async function meetingPrepBrief(req, res) {
 
     const prompt = `You are a CRM assistant preparing a staff member for an upcoming appointment. Generate a brief prep sheet with this exact structure:
 
-• **Client Situation**: [1-2 sentences about the client's circumstances]
-• **Key Topics**:
-  – [topic 1]
-  – [topic 2]
-  – [topic 3]
-• **Red Flags / Follow-ups**:
-  – [concern 1]
-  – [concern 2]
-  – [concern 3]
+### Client Situation
+[1-2 short sentences about the client's circumstances]
+
+### Key Topics
+- [topic 1]
+- [topic 2]
+- [topic 3]
+
+### Red Flags / Follow-ups
+- [concern 1]
+- [concern 2]
+- [concern 3]
+
+Use short, plain sentences. Do not repeat the section labels inside the sections. Use **bold** only for important facts or names.
 
 Appointment:
 - Service: ${appointment.service}
@@ -583,7 +588,7 @@ ${contact?.notes ? `Notes: ${contact.notes}` : ""}
 Recent messages:
 ${recentMsgs || "none"}
 
-Keep each section concise. Use **bold** for labels. Use • and – for bullets.`;
+Keep each section concise. Use the headings exactly as shown. Use "-" for bullets and **bold** only for key facts.`;
 
     const text = await groqGenerate(prompt, 250, 0.5);
     return res.json({ brief: text || "No prep brief available." });
