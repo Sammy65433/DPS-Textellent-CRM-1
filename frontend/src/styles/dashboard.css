@@ -1,0 +1,454 @@
+/* ============================================================
+   DPS CRM Dashboard — styled after the DPS website Translation page
+   Design language: dark teal→purple glass card, gold accent bars,
+   Libre Baskerville serif headings, Poppins labels, lavender icons.
+   Scoped under .dashboard-page-tight so other CRM pages are untouched.
+   ============================================================ */
+
+/* ---------- Welcome hero (Translation-page hero card) ---------- */
+.dashboard-page-tight .crm-welcome-hero {
+    display: block;
+    text-align: center;
+    padding: 2.5rem 2rem;
+    margin: 0 0 1.25rem;
+    border-radius: 22px;
+    border: 1px solid rgba(245, 211, 108, 0.45);
+    background: linear-gradient(
+        120deg,
+        rgba(10, 62, 60, 0.94),
+        rgba(28, 74, 88, 0.92) 52%,
+        rgba(48, 25, 86, 0.94)
+    );
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16);
+}
+
+.dashboard-page-tight .crm-welcome-hero__text {
+    max-width: 820px;
+    margin: 0 auto;
+}
+
+.dashboard-page-tight .crm-welcome-hero__text .crm-dash-eyebrow {
+    display: inline-block;
+    margin-bottom: 0.85rem;
+    color: #f5e7c0;
+    font-family: "Libre Baskerville", Georgia, serif;
+    font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+    font-style: italic;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 2px 10px rgba(8, 32, 38, 0.3);
+}
+
+.dashboard-page-tight .crm-welcome-hero__text h1 {
+    color: #ffffff;
+    font-family: "Libre Baskerville", Georgia, serif;
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    line-height: 1.15;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    text-shadow: 0 3px 16px rgba(8, 32, 38, 0.35);
+}
+
+.dashboard-page-tight .crm-welcome-hero__text h1::after {
+    content: "";
+    display: block;
+    width: min(280px, 70%);
+    height: 3px;
+    margin: 0.85rem auto 0;
+    border-radius: 999px;
+    background: linear-gradient(
+        90deg,
+        #f5d36c 0%,
+        rgba(245, 211, 108, 0.72) 38%,
+        rgba(110, 66, 168, 0.72) 75%,
+        rgba(255, 255, 255, 0.28) 100%
+    );
+}
+
+.dashboard-page-tight .crm-welcome-hero__text > p:not(.crm-dash-eyebrow) {
+    max-width: 760px;
+    margin: 0 auto 0.5rem;
+    color: #f5e7c0;
+    font-family: "Libre Baskerville", Georgia, serif;
+    font-size: clamp(1rem, 1.5vw, 1.1rem);
+    line-height: 1.8;
+    text-shadow: 0 2px 8px rgba(8, 32, 38, 0.3);
+}
+
+.dashboard-page-tight .crm-welcome-hero__text .crm-dash-badges {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 1.75rem;
+}
+
+.dashboard-page-tight .crm-welcome-hero__text .crm-dash-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.68rem 1rem;
+    border-radius: 999px;
+    background: linear-gradient(
+        120deg,
+        rgba(245, 211, 108, 0.16),
+        rgba(110, 66, 168, 0.26)
+    );
+    border: 1px solid rgba(245, 211, 108, 0.55);
+    color: #f5e7c0;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.dashboard-page-tight .crm-welcome-hero__text .crm-dash-badge svg {
+    color: #e7c7ff;
+    filter: drop-shadow(0 1px 3px rgba(8, 32, 38, 0.35));
+}
+
+.dashboard-page-tight .crm-welcome-hero__actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+/* Hero action buttons — gold gradient pill buttons */
+.dashboard-page-tight .crm-welcome-hero__actions .btn {
+    min-width: 150px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    background: linear-gradient(135deg, #f5d36c 0%, #e8b93f 100%) !important;
+    border: 1px solid #d9a92e !important;
+    color: #3b1f6e !important;
+}
+
+.dashboard-page-tight .crm-welcome-hero__actions .btn:hover,
+.dashboard-page-tight .crm-welcome-hero__actions .btn:focus {
+    background: linear-gradient(135deg, #f8de8a 0%, #ecc054 100%) !important;
+    border-color: #d9a92e !important;
+    color: #3b1f6e !important;
+}
+
+/* ---------- Page header ---------- */
+.dashboard-page-tight .page-header {
+    margin-bottom: 1.25rem;
+}
+
+.dashboard-page-tight .page-title {
+    font-family: "Libre Baskerville", Georgia, serif;
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.dashboard-page-tight .page-title::after {
+    content: "";
+    display: block;
+    width: min(280px, 70%);
+    height: 3px;
+    margin-top: 0.6rem;
+    border-radius: 999px;
+    background: linear-gradient(
+        90deg,
+        #f5d36c 0%,
+        rgba(245, 211, 108, 0.72) 38%,
+        rgba(110, 66, 168, 0.48) 75%,
+        rgba(255, 255, 255, 0.12) 100%
+    );
+}
+
+.dashboard-page-tight .page-subtitle {
+    font-size: 1rem;
+}
+
+/* ---------- Stat cards ---------- */
+.dashboard-page-tight .stats-card-link .dashboard-card {
+    border-radius: 18px !important;
+    box-shadow: var(--shadow-md) !important;
+}
+
+.dashboard-page-tight .stats-card-link .dashboard-stat-value {
+    font-family: "Libre Baskerville", Georgia, serif;
+    font-size: 2.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.dashboard-page-tight .stats-card-link .dashboard-icon {
+    background: linear-gradient(135deg, #0f5c54 0%, #6e42a8 100%) !important;
+    color: #f5d36c !important;
+    box-shadow: 0 10px 22px rgba(15, 92, 84, 0.3);
+}
+
+/* ---------- CRM panels (cards) — dark glass + gold accent like Translation content card ---------- */
+.dashboard-page-tight .crm-card {
+    background: linear-gradient(
+        160deg,
+        rgba(11, 56, 60, 0.94),
+        rgba(43, 24, 76, 0.94)
+    ) !important;
+    border: 1px solid rgba(245, 211, 108, 0.4) !important;
+    border-radius: 18px !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16) !important;
+}
+
+[data-theme="dark"] .dashboard-page-tight .crm-card {
+    background: linear-gradient(
+        160deg,
+        rgba(8, 12, 24, 0.97),
+        rgba(18, 16, 38, 0.97)
+    ) !important;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+}
+
+.dashboard-page-tight .crm-card h2,
+.dashboard-page-tight .crm-card h3,
+.dashboard-page-tight .crm-card h4,
+.dashboard-page-tight .crm-card h5,
+.dashboard-page-tight .crm-card h6 {
+    color: #ffffff;
+}
+
+.dashboard-page-tight .crm-card .card-header-clean {
+    color: #ffffff;
+    border-bottom: 1px solid rgba(245, 211, 108, 0.35);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.dashboard-page-tight .crm-card .card-header-clean h3,
+.dashboard-page-tight .crm-card .card-header-clean h4,
+.dashboard-page-tight .crm-card .card-header-clean h5,
+.dashboard-page-tight .crm-card .card-header-clean h6 {
+    color: #ffffff;
+}
+
+/* ---------- Typography inside panels ---------- */
+.dashboard-page-tight .crm-card p,
+.dashboard-page-tight .crm-card li,
+.dashboard-page-tight .crm-card label,
+.dashboard-page-tight .crm-card span {
+    color: #edf7f5;
+}
+
+.dashboard-page-tight .crm-card .text-muted {
+    color: #b9d6ca !important;
+}
+
+.dashboard-page-tight .crm-card small {
+    color: #b9d6ca;
+}
+
+/* ---------- Lists inside panels ---------- */
+.dashboard-page-tight .crm-card .list-group-item {
+    background: transparent;
+    color: #edf7f5;
+    border-color: rgba(245, 211, 108, 0.16);
+}
+
+.dashboard-page-tight .crm-card .list-group-item:hover {
+    background: rgba(245, 211, 108, 0.08);
+}
+
+.dashboard-page-tight .crm-card .list-group-item small {
+    color: #b9d6ca;
+}
+
+/* ---------- Buttons inside dashboard panels ---------- */
+.dashboard-page-tight .crm-card .btn-primary,
+.dashboard-page-tight .crm-card .btn-success {
+    background: linear-gradient(135deg, #f5d36c 0%, #e8b93f 100%) !important;
+    border-color: #d9a92e !important;
+    color: #3b1f6e !important;
+}
+
+.dashboard-page-tight .crm-card .btn-primary:hover,
+.dashboard-page-tight .crm-card .btn-success:hover,
+.dashboard-page-tight .crm-card .btn-primary:focus,
+.dashboard-page-tight .crm-card .btn-success:focus {
+    background: linear-gradient(135deg, #f8de8a 0%, #ecc054 100%) !important;
+    border-color: #d9a92e !important;
+    color: #3b1f6e !important;
+}
+
+.dashboard-page-tight .crm-card .btn-outline-primary,
+.dashboard-page-tight .crm-card .btn-outline-secondary,
+.dashboard-page-tight .crm-card .btn-outline-danger {
+    border-radius: 10px !important;
+}
+
+.dashboard-page-tight .crm-card .btn-outline-primary {
+    color: #f5e7c0 !important;
+    border-color: rgba(245, 211, 108, 0.65) !important;
+}
+
+.dashboard-page-tight .crm-card .btn-outline-primary:hover,
+.dashboard-page-tight .crm-card .btn-outline-primary:focus {
+    background: rgba(245, 211, 108, 0.14) !important;
+    border-color: #f5d36c !important;
+    color: #f5e7c0 !important;
+}
+
+.dashboard-page-tight .crm-card .btn-outline-secondary {
+    color: #e7c7ff !important;
+    border-color: rgba(231, 199, 255, 0.55) !important;
+}
+
+.dashboard-page-tight .crm-card .btn-outline-secondary:hover,
+.dashboard-page-tight .crm-card .btn-outline-secondary:focus {
+    background: rgba(231, 199, 255, 0.14) !important;
+    border-color: #e7c7ff !important;
+    color: #f3e6ff !important;
+}
+
+.dashboard-page-tight .crm-card .btn-outline-danger {
+    color: #fecaca !important;
+    border-color: rgba(248, 113, 113, 0.6) !important;
+}
+
+.dashboard-page-tight .crm-card .btn-outline-danger:hover,
+.dashboard-page-tight .crm-card .btn-outline-danger:focus {
+    background: rgba(248, 113, 113, 0.16) !important;
+    border-color: #f87171 !important;
+    color: #fee2e2 !important;
+}
+
+/* ---------- Quick actions select inside hero/panels ---------- */
+.dashboard-page-tight .crm-card .form-select,
+.dashboard-page-tight .crm-card .form-control {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(245, 211, 108, 0.4) !important;
+    color: #ffffff !important;
+}
+
+.dashboard-page-tight .crm-card .form-select:focus,
+.dashboard-page-tight .crm-card .form-control:focus {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-color: #f5d36c !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 0.2rem rgba(245, 211, 108, 0.18) !important;
+}
+
+.dashboard-page-tight .crm-card .form-select option,
+.dashboard-page-tight .crm-card .form-control option {
+    background: #0b1a2b;
+    color: #ffffff;
+}
+
+.dashboard-page-tight .crm-card .form-check-input {
+    accent-color: #f5d36c;
+}
+
+.dashboard-page-tight .crm-card .form-check-label {
+    color: #edf7f5;
+}
+
+/* ---------- Alerts inside dashboard ---------- */
+.dashboard-page-tight .alert {
+    background: rgba(245, 211, 108, 0.08) !important;
+    border: 1px solid rgba(245, 211, 108, 0.45) !important;
+    color: #f5e7c0 !important;
+}
+
+.dashboard-page-tight .alert .alert-link {
+    color: #f7eaff !important;
+    font-weight: 700;
+}
+
+/* ---------- Activity chart panel text ---------- */
+.dashboard-page-tight .recharts-cartesian-axis-tick text,
+.dashboard-page-tight .recharts-legend-item-text {
+    fill: #d7ebe6;
+}
+
+/* ============================================================
+   Dark theme adjustments for the dashboard
+   ============================================================ */
+[data-theme="dark"] .dashboard-page-tight .crm-welcome-hero {
+    background: linear-gradient(
+        120deg,
+        rgba(6, 20, 26, 0.96),
+        rgba(14, 30, 46, 0.94) 52%,
+        rgba(26, 18, 48, 0.96)
+    );
+}
+
+[data-theme="dark"] .dashboard-page-tight .crm-welcome-hero__text h1,
+[data-theme="dark"] .dashboard-page-tight .crm-welcome-hero__text h1::after {
+    color: #ffffff;
+}
+
+[data-theme="dark"] .dashboard-page-tight .crm-welcome-hero__text h1::after {
+    background: linear-gradient(
+        90deg,
+        #f5d36c 0%,
+        rgba(245, 211, 108, 0.72) 38%,
+        rgba(167, 139, 250, 0.72) 75%,
+        rgba(255, 255, 255, 0.28) 100%
+    );
+}
+
+[data-theme="dark"] .dashboard-page-tight .page-title {
+    color: #f8fafc;
+}
+
+[data-theme="dark"] .dashboard-page-tight .stats-card-link .dashboard-stat-value {
+    color: #f8fafc;
+}
+
+[data-theme="dark"] .dashboard-page-tight .crm-card .text-muted,
+[data-theme="dark"] .dashboard-page-tight .crm-card small,
+[data-theme="dark"] .dashboard-page-tight .crm-card li,
+[data-theme="dark"] .dashboard-page-tight .crm-card p,
+[data-theme="dark"] .dashboard-page-tight .crm-card span {
+    color: #d6e4e0;
+}
+
+[data-theme="dark"] .dashboard-page-tight .crm-card .list-group-item {
+    background: rgba(15, 23, 42, 0.6);
+    color: #e5edf0;
+    border-color: rgba(139, 92, 246, 0.35);
+}
+
+[data-theme="dark"] .dashboard-page-tight .crm-card .list-group-item:hover {
+    background: rgba(139, 92, 246, 0.14);
+}
+
+[data-theme="dark"] .dashboard-page-tight .crm-card .card-header-clean {
+    color: #f8fafc;
+    border-bottom: 1px solid rgba(139, 92, 246, 0.4);
+}
+
+[data-theme="dark"] .dashboard-page-tight .alert {
+    background: rgba(139, 92, 246, 0.12) !important;
+    border-color: rgba(139, 92, 246, 0.5) !important;
+    color: #ede9fe !important;
+}
+
+/* ============================================================
+   Responsive dashboard polish
+   ============================================================ */
+@media (max-width: 767px) {
+    .dashboard-page-tight .crm-welcome-hero {
+        padding: 1.75rem 1.25rem;
+        border-radius: 18px;
+    }
+
+    .dashboard-page-tight .crm-welcome-hero__text h1 {
+        font-size: clamp(2rem, 9vw, 2.8rem);
+    }
+
+    .dashboard-page-tight .crm-welcome-hero__text .crm-dash-badges {
+        gap: 0.55rem;
+    }
+
+    .dashboard-page-tight .crm-welcome-hero__actions .btn {
+        min-width: 0;
+        width: 100%;
+    }
+}

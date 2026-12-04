@@ -339,8 +339,23 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
             <div className="dashboard-page-tight">
             <div className="crm-welcome-hero">
                 <div className="crm-welcome-hero__text">
+                    <p className="crm-dash-eyebrow">DPS Command Center</p>
                     <h1>Welcome to DPS CRM</h1>
                     <p>Your command center for contacts, bookings, campaigns, and client communication.</p>
+                    <div className="crm-dash-badges">
+                        <span className="crm-dash-badge">
+                            <FaCalendarCheck aria-hidden="true" /> Bookings
+                        </span>
+                        <span className="crm-dash-badge">
+                            <FaUsers aria-hidden="true" /> Contacts
+                        </span>
+                        <span className="crm-dash-badge">
+                            <FaBullhorn aria-hidden="true" /> Campaigns
+                        </span>
+                        <span className="crm-dash-badge">
+                            <FaEnvelope aria-hidden="true" /> Outreach
+                        </span>
+                    </div>
                 </div>
                 <div className="crm-welcome-hero__actions">
                     <Button variant="light" size="sm" onClick={() => navigate("/contacts")}>Contacts</Button>
