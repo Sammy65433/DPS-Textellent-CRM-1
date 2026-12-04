@@ -170,9 +170,10 @@ function getDisplayTimes(dateValue, duration) {
     const month = date.getMonth() + 1;
     const taxSeason = month >= 2 && month <= 4;
 
+    // Match the published office hours and the DPS API.
     const opens = taxSeason
         ? (date.getDay() === 6 ? 10 * 60 : 9 * 60)
-        : (date.getDay() === 6 ? 10 * 60 : 10 * 60);
+        : 10 * 60;
 
     const closes = taxSeason
         ? (date.getDay() === 6 ? 19 * 60 : 21 * 60)
@@ -263,8 +264,8 @@ export default function Booking({ theme, onToggleTheme }) {
     const currentUser = (() => {
         try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; }
     })();
-    const isAdmin = currentUser?.role === "admin";
-    const myPreparer = isAdmin ? null : (currentUser?.name || `${currentUser?.firstName || ""} ${currentUser?.lastName || ""}`.trim());
+    const canViewAll = ["admin", "secretary"].includes(currentUser?.role);
+    const myPreparer = canViewAll ? null : (currentUser?.name || `${currentUser?.firstName || ""} ${currentUser?.lastName || ""}`.trim());
 
     useEffect(() => {
         if (myPreparer && !preparer) setPreparer(myPreparer);
@@ -286,6 +287,7 @@ export default function Booking({ theme, onToggleTheme }) {
     }, [day]);
 
     const [cancellingId, setCancellingId] = useState(null);
+    const [confirmingId, setConfirmingId] = useState(null);
     const [cancelMessage, setCancelMessage] = useState("");
     const [cancelError, setCancelError] = useState("");
 
@@ -325,7 +327,15 @@ export default function Booking({ theme, onToggleTheme }) {
                 const data = await response.json();
 
                 if (!controller.signal.aborted) {
-                    setAppointments(Array.isArray(data) ? data : []);
+                    setAppointments(
+                        Array.isArray(data)
+                            ? data.map((appointment) => ({
+                                  ...appointment,
+                                  id: String(appointment.id ?? appointment._id ?? ""),
+                                  bookingType: "tax",
+                              }))
+                            : []
+                    );
                     setAppointmentsError("");
                 }
             } catch (err) {
@@ -370,7 +380,15 @@ export default function Booking({ theme, onToggleTheme }) {
                 const data = await response.json();
 
                 if (!controller.signal.aborted) {
-                    setRealtyAppointments(Array.isArray(data) ? data : []);
+                    setRealtyAppointments(
+                        Array.isArray(data)
+                            ? data.map((appointment) => ({
+                                  ...appointment,
+                                  id: String(appointment.id ?? appointment._id ?? ""),
+                                  bookingType: "realty",
+                              }))
+                            : []
+                    );
                     setRealtyAppointmentsError("");
                 }
             } catch (err) {
@@ -468,7 +486,7 @@ export default function Booking({ theme, onToggleTheme }) {
         }
     }, [editing?.id]);
 
-    const scopedAppointments = isAdmin
+    const scopedAppointments = canViewAll
         ? appointments
         : appointments.filter((a) => !myPreparer || a.tax_preparer === myPreparer);
 
@@ -480,24 +498,31 @@ export default function Booking({ theme, onToggleTheme }) {
             appointmentTimestamp(a).localeCompare(appointmentTimestamp(b))
         );
 
-    const appointmentsForDate = (value) => [
-        ...activeAppointments.filter(
+    const activeRealtyAppointments = realtyAppointments
+        .filter(
+            (appointment) =>
+                ["pending", "booked", "confirmed"].includes(appointment.status) &&
+                (canViewAll || !myPreparer || (appointment.tax_preparer || REALTY_PREPARER) === myPreparer)
+        )
+        .map((appointment) => ({
+            ...appointment,
+            bookingType: "realty",
+            tax_preparer: appointment.tax_preparer || REALTY_PREPARER,
+            duration_minutes: appointment.duration_minutes || 30,
+            visit_format: appointment.visit_format || "in_person",
+        }));
+
+    const allActiveAppointments = [
+        ...activeAppointments,
+        ...activeRealtyAppointments,
+    ].sort((a, b) =>
+        appointmentTimestamp(a).localeCompare(appointmentTimestamp(b))
+    );
+
+    const appointmentsForDate = (value) =>
+        allActiveAppointments.filter(
             (appointment) => appointment.appointment_date === value
-        ),
-        ...realtyAppointments
-            .filter(
-                (appointment) =>
-                    appointment.appointment_date === value &&
-                    ["pending", "confirmed"].includes(appointment.status) &&
-                    (isAdmin || !myPreparer || (appointment.tax_preparer || "DPS Realty") === myPreparer)
-            )
-            .map((appointment) => ({
-                ...appointment,
-                tax_preparer: appointment.tax_preparer || "DPS Realty",
-                duration_minutes: appointment.duration_minutes || 30,
-                visit_format: appointment.visit_format || "in_person",
-            })),
-    ];
+        );
 
     const selectedDate = dateFromKey(day);
     const monthStart = new Date(
@@ -521,7 +546,7 @@ export default function Booking({ theme, onToggleTheme }) {
 
     const dailyAppointments = appointmentsForDate(day);
     const visibleAppointments = showAll
-        ? activeAppointments
+        ? allActiveAppointments
         : dailyAppointments;
     const displayTimes = getDisplayTimes(day, duration);
 
@@ -621,8 +646,10 @@ export default function Booking({ theme, onToggleTheme }) {
                             ? {
                                   ...customer,
                                   service,
+                                  tax_preparer: REALTY_PREPARER,
                                   appointment_date: day,
                                   appointment_time: time,
+                                  duration_minutes: duration,
                                   visit_format: visitFormat,
                                   message: notes,
                               }
@@ -668,12 +695,17 @@ export default function Booking({ theme, onToggleTheme }) {
         setEditError("");
         setEditSuccess("");
 
+        const isRealtyEdit =
+            editing.bookingType === "realty" || REALTY_SERVICES.includes(editing.service);
+
         try {
             const token = localStorage.getItem("token");
             if (!token) throw new Error("CRM login required.");
 
             const response = await fetch(
-                `${CRM_API_URL}/api/staff/appointments/${editing.id}`,
+                isRealtyEdit
+                    ? `${CRM_API_URL}/api/staff/realty-appointments/${editing.id}`
+                    : `${CRM_API_URL}/api/staff/appointments/${editing.id}`,
                 {
                     method: "PATCH",
                     headers: {
@@ -709,6 +741,35 @@ export default function Booking({ theme, onToggleTheme }) {
         }
     }
 
+    async function confirmRealtyBooking(appointment) {
+        setConfirmingId(appointment.id);
+        setCancelMessage("");
+        setCancelError("");
+
+        try {
+            const response = await fetch(
+                `${CRM_API_URL}/api/staff/realty-appointments/${appointment.id}/confirm`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        Authorization: `Bearer ${localStorage.getItem("token")}`,
+                    },
+                }
+            );
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.message || "Could not confirm realty appointment.");
+            }
+
+            setCancelMessage("Realty appointment confirmed successfully.");
+            setRefreshKey((current) => current + 1);
+        } catch (error) {
+            setCancelError(error.message);
+        } finally {
+            setConfirmingId(null);
+        }
+    }
+
     async function cancelBooking(appointment) {
         const name = `${appointment.first_name} ${appointment.last_name}`;
 
@@ -724,9 +785,14 @@ export default function Booking({ theme, onToggleTheme }) {
         setCancelMessage("");
         setCancelError("");
 
+        const isRealty =
+            appointment.bookingType === "realty" || REALTY_SERVICES.includes(appointment.service);
+
         try {
             const response = await fetch(
-                `${CRM_API_URL}/api/staff/appointments/${appointment.id}/cancel`,
+                isRealty
+                    ? `${CRM_API_URL}/api/staff/realty-appointments/${appointment.id}/cancel`
+                    : `${CRM_API_URL}/api/staff/appointments/${appointment.id}/cancel`,
                 {
                     method: "PATCH",
                     headers: {
@@ -766,7 +832,13 @@ export default function Booking({ theme, onToggleTheme }) {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${localStorage.getItem("token")}`,
                     },
-                    body: JSON.stringify({ appointmentId: appointment.id }),
+                    body: JSON.stringify({
+                        appointmentId: appointment.id,
+                        appointmentType:
+                            appointment.bookingType === "realty" || REALTY_SERVICES.includes(appointment.service)
+                                ? "realty"
+                                : "tax",
+                    }),
                 }
             );
 
@@ -849,6 +921,17 @@ async function sendAccountLinkInvitation(appointment) {
                 >
                     Edit
                 </button>
+
+                {(appointment.bookingType === "realty" || REALTY_SERVICES.includes(appointment.service)) &&
+                    appointment.status !== "confirmed" && (
+                        <button
+                            type="button"
+                            disabled={confirmingId === appointment.id}
+                            onClick={() => confirmRealtyBooking(appointment)}
+                        >
+                            {confirmingId === appointment.id ? "Confirming..." : "Confirm Realty"}
+                        </button>
+                    )}
 
                 <button
                     className="cancel-button"
@@ -1457,7 +1540,8 @@ async function sendAccountLinkInvitation(appointment) {
                                                         const canAutoBook = chosenService && chosenPreparer && chosenDate && chosenTime && clientFirst && clientPhone && clientEmail;
                                                         if (canAutoBook) {
                                                             setSubmitting(true);
-                                                            setStatus({ message: "Booking...", type: "sending" });
+                                                            setBookingError("");
+                                                            setBookingSuccess("");
                                                             try {
                                                                 const bookRes = await fetch(`${CRM_API_URL}/api/staff/appointments`, {
                                                                     method: "POST",
@@ -1481,7 +1565,7 @@ async function sendAccountLinkInvitation(appointment) {
                                                                 });
                                                                 const bookData = await bookRes.json().catch(() => ({}));
                                                                 if (!bookRes.ok) throw new Error(bookData.message || "Auto-booking failed.");
-                                                                setStatus({ message: `Appointment booked for ${clientFirst} ${clientLast} on ${chosenDate} at ${chosenTime}.`, type: "success" });
+                                                                setBookingSuccess(`Appointment booked for ${clientFirst} ${clientLast} on ${chosenDate} at ${chosenTime}.`);
                                                                 setAiScheduleMessage(`✅ Booked!\n🙋 ${clientFirst} ${clientLast}\n📋 ${chosenService}\n👤 ${chosenPreparer}\n📅 ${chosenDate} at ${chosenTime}`);
                                                                 setAiScheduleRequest("");
                                                             } catch (bookErr) {
@@ -1521,7 +1605,8 @@ async function sendAccountLinkInvitation(appointment) {
                                                     if (!window.confirm("Book this appointment now?")) return;
                                                     // Auto-book: submit directly with current form data
                                                     setSubmitting(true);
-                                                    setStatus({ message: "Booking...", type: "sending" });
+                                                    setBookingError("");
+                                                    setBookingSuccess("");
                                                     try {
                                                         const response = await fetch(`${CRM_API_URL}/api/staff/appointments`, {
                                                             method: "POST",
@@ -1541,7 +1626,7 @@ async function sendAccountLinkInvitation(appointment) {
                                                         });
                                                         const data = await response.json().catch(() => ({}));
                                                         if (!response.ok) throw new Error(data.message || "Booking failed.");
-                                                        setStatus({ message: "Appointment booked successfully!", type: "success" });
+                                                        setBookingSuccess("Appointment booked successfully!");
                                                         setAiScheduleMessage("");
                                                         // Refresh appointments
                                                         const token = localStorage.getItem("token");
@@ -1554,7 +1639,7 @@ async function sendAccountLinkInvitation(appointment) {
                                                                 .catch(() => {});
                                                         }
                                                     } catch (error) {
-                                                        setStatus({ message: error.message || "Booking failed.", type: "error" });
+                                                        setBookingError(error.message || "Booking failed.");
                                                     } finally {
                                                         setSubmitting(false);
                                                     }
@@ -1725,7 +1810,7 @@ async function sendAccountLinkInvitation(appointment) {
                                             Preparer
                                             <select
                                                 value={preparer}
-                                                disabled={!isAdmin}
+                                                disabled={!canViewAll}
                                                 onChange={(event) =>
                                                     setPreparer(event.target.value)
                                                 }
@@ -2072,7 +2157,10 @@ async function sendAccountLinkInvitation(appointment) {
                                         })
                                     }
                                 >
-                                    {SERVICES.map((item) => (
+                                    {(editing.bookingType === "realty" || REALTY_SERVICES.includes(editing.service)
+                                        ? REALTY_SERVICES
+                                        : SERVICES
+                                    ).map((item) => (
                                         <option key={item} value={item}>
                                             {item}
                                         </option>
@@ -2082,21 +2170,25 @@ async function sendAccountLinkInvitation(appointment) {
 
                             <label className="booking-field">
                                 Preparer
-                                <select
-                                    value={editing.tax_preparer}
-                                    onChange={(event) =>
-                                        setEditing({
-                                            ...editing,
-                                            tax_preparer: event.target.value,
-                                        })
-                                    }
-                                >
-                                    {PREPARERS.map((name) => (
-                                        <option key={name} value={name}>
-                                            {name}
-                                        </option>
-                                    ))}
-                                </select>
+                                {editing.bookingType === "realty" || REALTY_SERVICES.includes(editing.service) ? (
+                                    <input value={REALTY_PREPARER} readOnly disabled />
+                                ) : (
+                                    <select
+                                        value={editing.tax_preparer}
+                                        onChange={(event) =>
+                                            setEditing({
+                                                ...editing,
+                                                tax_preparer: event.target.value,
+                                            })
+                                        }
+                                    >
+                                        {PREPARERS.map((name) => (
+                                            <option key={name} value={name}>
+                                                {name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
                             </label>
 
                             <label className="booking-field">
@@ -2174,6 +2266,8 @@ async function sendAccountLinkInvitation(appointment) {
                                     <option value={15}>15 minutes</option>
                                     <option value={30}>30 minutes</option>
                                     <option value={60}>1 hour</option>
+                                    <option value={90}>90 minutes</option>
+                                    <option value={120}>2 hours</option>
                                 </select>
                             </label>
 

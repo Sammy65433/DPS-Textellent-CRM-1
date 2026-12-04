@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import messageRoutes from "./routes/messages.js";
 import contactRoutes from "./routes/contacts.js";
@@ -56,9 +58,14 @@ app.use((req, res, next) => {
 });
 
 connectDB();
-startCampaignScheduler();
-startBirthdayScheduler();
-setInterval(() => { processDripEnrollments(); }, 60 * 1000);
+
+// Integration tests can use the real API and MongoDB without running
+// production schedulers that might send unrelated campaign emails.
+if (process.env.CRM_DISABLE_SCHEDULERS !== "true") {
+  startCampaignScheduler();
+  startBirthdayScheduler();
+  setInterval(() => { processDripEnrollments(); }, 60 * 1000);
+}
 
 app.get("/", (_req, res) => {
   res.send("Textellent backend running");
@@ -213,7 +220,7 @@ app.patch(
       !tax_preparer ||
       !/^\d{4}-\d{2}-\d{2}$/.test(appointment_date ?? "") ||
       !appointment_time ||
-      ![10, 15, 30, 60].includes(Number(duration_minutes))
+      ![10, 15, 30, 60, 90, 120].includes(Number(duration_minutes))
     ) {
       return res.status(400).json({
         message: "Complete all appointment fields.",
@@ -729,7 +736,13 @@ app.delete(
 );
 
 const PORT = process.env.PORT || 5002;
+const isMainModule =
+  process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+if (isMainModule) {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+export default app;

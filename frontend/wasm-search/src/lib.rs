@@ -1,178 +1,147 @@
-//! Rust/WASM search core for the DPS CRM.
+//! Rust/WASM compute core for the DPS CRM.
 //!
-//! Exposes two functions to JavaScript:
-//!   - `search_contacts(query, contacts_json)` -> JSON array of matching indices
-//!   - `parse_csv(csv_text)`                   -> JSON { headers, rows, count }
+//! Pure CPU work only — no I/O. This is exactly where WASM beats JS: string
+//! scanning, sorting, and aggregation over large arrays, off the main thread's
+//! critical path.
 //!
-//! Both are pure CPU work (no I/O), which is exactly where WASM beats JS:
-//! string scanning over large contact lists and RFC-4180 CSV parsing.
+//! Public entry points (all `#[wasm_bindgen]`, all returning JSON strings):
+//!   - `search_contacts` / `rank_contacts`  — contact search + relevance order
+//!   - `parse_csv`                          — RFC-4180 CSV parsing
+//!   - `compute_dashboard_stats`            — dashboard aggregation
+//!   - `compute_analytics`                 — analytics KPIs and chart rows
+//!   - `generate_slots`                     — booking availability (mirrors server)
+//!   - `filter_conversations`               — Messages page filtering
+//!   - `compute_drip_preview`               — drip campaign send schedule
+//!
+//! Every port keeps a conformance test against the JS/Node code it replaces so
+//! the two implementations cannot silently drift apart.
 
-use serde_json::Value;
+pub mod analytics;
+pub mod booking;
+pub mod csv;
+pub mod dashboard;
+pub mod dates;
+pub mod drip;
+pub mod conversations;
+pub mod search;
+pub mod util;
+
 use wasm_bindgen::prelude::*;
 
-/// Coerce any JSON value into a searchable lowercase-friendly string.
-/// Handles strings, numbers, booleans, and arrays (e.g. tags as a list).
-fn as_text(v: Option<&Value>) -> String {
-    match v {
-        Some(Value::String(s)) => s.clone(),
-        Some(Value::Number(n)) => n.to_string(),
-        Some(Value::Bool(b)) => b.to_string(),
-        Some(Value::Array(a)) => a
-            .iter()
-            .map(|x| match x {
-                Value::String(s) => s.clone(),
-                other => other.to_string(),
-            })
-            .collect::<Vec<_>>()
-            .join(","),
-        _ => String::new(),
-    }
+fn ok(v: serde_json::Value) -> String {
+    util::to_json(&v)
 }
 
-/// Search contacts and return a JSON array of indices (into the input array)
-/// whose name, phone, email, tags, or notes contain `query` (case-insensitive).
-///
-/// An empty/whitespace query returns every index — matching the JS behavior
-/// this replaces, so callers can skip the `!search ||` short-circuit.
+/// Wrap a list of indices as a JSON array of numbers.
+fn indices(v: Vec<usize>) -> serde_json::Value {
+    serde_json::Value::Array(v.into_iter().map(serde_json::Value::from).collect())
+}
+
+/// Indices of contacts matching `query`, in input order.
 #[wasm_bindgen]
 pub fn search_contacts(query: &str, contacts_json: &str) -> String {
-    let contacts: Vec<Value> = serde_json::from_str(contacts_json).unwrap_or_default();
-    let q = query.trim().to_lowercase();
-
-    if q.is_empty() {
-        let all: Vec<usize> = (0..contacts.len()).collect();
-        return serde_json::to_string(&all).unwrap_or_else(|_| "[]".to_string());
-    }
-
-    let mut matched: Vec<usize> = Vec::new();
-    for (i, c) in contacts.iter().enumerate() {
-        let full_name = format!(
-            "{} {}",
-            as_text(c.get("firstName")),
-            as_text(c.get("lastName"))
-        )
-        .to_lowercase();
-
-        let phone = as_text(c.get("phone")).to_lowercase();
-        let email = as_text(c.get("email")).to_lowercase();
-        let tags = as_text(c.get("tags")).to_lowercase();
-        let notes = as_text(c.get("notes")).to_lowercase();
-
-        if full_name.contains(&q)
-            || phone.contains(&q)
-            || email.contains(&q)
-            || tags.contains(&q)
-            || notes.contains(&q)
-        {
-            matched.push(i);
-        }
-    }
-
-    serde_json::to_string(&matched).unwrap_or_else(|_| "[]".to_string())
+    ok(indices(search::search_indices(query, contacts_json)))
 }
 
-/// RFC-4180-ish CSV parser: handles quoted fields, escaped quotes (""), and
-/// commas/newlines inside quotes. Returns rows of fields.
-fn parse_csv_rows(input: &str) -> Vec<Vec<String>> {
-    let mut rows: Vec<Vec<String>> = Vec::new();
-    let mut row: Vec<String> = Vec::new();
-    let mut field = String::new();
-    let mut in_quotes = false;
-    let mut chars = input.chars().peekable();
-
-    while let Some(ch) = chars.next() {
-        if in_quotes {
-            if ch == '"' {
-                if chars.peek() == Some(&'"') {
-                    chars.next();
-                    field.push('"');
-                } else {
-                    in_quotes = false;
-                }
-            } else {
-                field.push(ch);
-            }
-        } else {
-            match ch {
-                '"' => in_quotes = true,
-                ',' => row.push(std::mem::take(&mut field)),
-                '\n' => {
-                    row.push(std::mem::take(&mut field));
-                    rows.push(std::mem::take(&mut row));
-                }
-                '\r' => {
-                    // CRLF (and lone CR): consume the LF if present.
-                    if chars.peek() == Some(&'\n') {
-                        chars.next();
-                    }
-                    row.push(std::mem::take(&mut field));
-                    rows.push(std::mem::take(&mut row));
-                }
-                _ => field.push(ch),
-            }
-        }
-    }
-
-    // Flush the final row if the file doesn't end with a newline.
-    if !field.is_empty() || !row.is_empty() {
-        row.push(field);
-        rows.push(row);
-    }
-
-    rows
+/// The same matches as `search_contacts`, ordered best-match-first.
+#[wasm_bindgen]
+pub fn rank_contacts(query: &str, contacts_json: &str) -> String {
+    ok(indices(search::rank_indices(query, contacts_json)))
 }
 
 /// Parse CSV text into `{ headers: string[], rows: string[][], count: number }`.
-/// `count` is the number of data rows (excluding the header and blank rows).
 #[wasm_bindgen]
 pub fn parse_csv(csv_text: &str) -> String {
-    let rows = parse_csv_rows(csv_text);
-
-    if rows.is_empty() {
-        return r#"{"headers":[],"rows":[],"count":0}"#.to_string();
-    }
-
-    let headers = rows[0].clone();
-    let body: Vec<Vec<String>> = rows
-        .iter()
-        .skip(1)
-        .filter(|r| r.iter().any(|f| !f.trim().is_empty()))
-        .cloned()
-        .collect();
-    let count = body.len();
-
-    serde_json::json!({ "headers": headers, "rows": body, "count": count }).to_string()
+    csv::parse_csv(csv_text)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Aggregate everything the dashboard renders into one JSON object.
+#[allow(clippy::too_many_arguments)]
+#[wasm_bindgen]
+pub fn compute_dashboard_stats(
+    contacts_json: &str,
+    messages_json: &str,
+    campaigns_json: &str,
+    emails_json: &str,
+    appointments_json: &str,
+    today_key: &str,
+    now_ms: f64,
+    tz_offset_min: f64,
+) -> String {
+    ok(dashboard::compute(
+        contacts_json,
+        messages_json,
+        campaigns_json,
+        emails_json,
+        appointments_json,
+        today_key,
+        now_ms as i64,
+        tz_offset_min as i64,
+    ))
+}
 
-    #[test]
-    fn search_matches_name_case_insensitive() {
-        let contacts = r#"[
-            {"firstName":"John","lastName":"Doe","phone":"555","email":"j@d.com","tags":"lead","notes":""},
-            {"firstName":"Jane","lastName":"Roe","phone":"556","email":"k@d.com","tags":"","notes":"vip"}
-        ]"#;
-        let out = search_contacts("JOHN", contacts);
-        assert_eq!(out, "[0]");
-        let out = search_contacts("roe", contacts);
-        assert_eq!(out, "[1]");
-        let out = search_contacts("556", contacts);
-        assert_eq!(out, "[1]");
-        let out = search_contacts("", contacts);
-        assert_eq!(out, "[0,1]");
-        let out = search_contacts("zzz", contacts);
-        assert_eq!(out, "[]");
-    }
+/// Analytics KPIs, chart rows, and metric tiles in one JSON object.
+#[allow(clippy::too_many_arguments)]
+#[wasm_bindgen]
+pub fn compute_analytics(
+    contacts_json: &str,
+    campaigns_json: &str,
+    appointments_json: &str,
+    messages_json: &str,
+    emails_json: &str,
+    templates_json: &str,
+    start_ms: f64,
+    end_ms: f64,
+    tz_offset_min: f64,
+) -> String {
+    ok(analytics::compute(
+        contacts_json,
+        campaigns_json,
+        appointments_json,
+        messages_json,
+        emails_json,
+        templates_json,
+        start_ms as i64,
+        end_ms as i64,
+        tz_offset_min as i64,
+    ))
+}
 
-    #[test]
-    fn csv_parses_quotes_and_crlf() {
-        let csv = "firstName,lastName,notes\r\nJane,\"Roe, Jr.\",\"He said \"\"hi\"\"\"\r\n,,\r\n";
-        let out = parse_csv(csv);
-        let v: Value = serde_json::from_str(&out).unwrap();
-        assert_eq!(v["headers"], serde_json::json!(["firstName", "lastName", "notes"]));
-        assert_eq!(v["count"], 1);
-        assert_eq!(v["rows"][0], serde_json::json!(["Jane", "Roe, Jr.", "He said \"hi\""]));
-    }
+/// Bookable slot strings for a date — mirrors the DPS backend exactly.
+#[wasm_bindgen]
+pub fn generate_slots(date: &str, bookings_json: &str, today_key: &str) -> String {
+    ok(indices_strings(booking::generate_slots(
+        date,
+        bookings_json,
+        today_key,
+    )))
+}
+
+/// Wrap a list of slot strings as a JSON array of strings.
+fn indices_strings(v: Vec<String>) -> serde_json::Value {
+    serde_json::Value::Array(v.into_iter().map(serde_json::Value::from).collect())
+}
+
+/// Contact indices matching a search + message filter, in input order.
+#[wasm_bindgen]
+pub fn filter_conversations(
+    contacts_json: &str,
+    messages_json: &str,
+    search: &str,
+    filter: &str,
+) -> String {
+    ok(indices(conversations::filter_indices(
+        contacts_json,
+        messages_json,
+        search,
+        filter,
+    )))
+}
+
+/// Per-step drip send timestamps (epoch ms) for a given enrollment time.
+#[wasm_bindgen]
+pub fn compute_drip_preview(steps_json: &str, enrolled_at_ms: f64) -> String {
+    ok(serde_json::Value::Array(
+        drip::preview(steps_json, enrolled_at_ms as i64),
+    ))
 }

@@ -94,13 +94,18 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 
 ### Booking
 - Full calendar (Day/Week/Month views)
-- Create/edit/cancel appointments (tax + realty)
-- AI Schedule (natural language → auto-fill + auto-book)
+- Create/edit/cancel appointments (tax + realty) through the real DPS API connection
+- Realty rows have normalized IDs and explicitly retain their booking type, so edit/confirm/cancel requests use the realty endpoints rather than the tax endpoints
+- Realty confirmation is available directly from the CRM; realty rows also remain visible in All Appointments
+- Tax and realty appointments can be imported as real CRM contacts, with server-side appointment verification against the appropriate DPS collection
+- AI Schedule (natural language → auto-fill + auto-book); corrected the auto-book status handling so it no longer calls an undefined state setter
 - Find existing contact + auto-fill client details
-- Block out time (lunch, meetings)
-- 15-min slot increments, dynamic office hours
+- Block out time (lunch, meetings); blocked time is enforced again by the DPS API at final submission
+- 15-minute slot increments and dynamic office hours matching the public DPS schedule (tax-season Saturday opens at 10 AM)
+- Public 90- and 120-minute bookings retain valid duration options when edited in the CRM
 - Notes field with suggested note chips
 - Color-coded by preparer; real estate in teal
+- Admin/secretary calendar visibility is distinguished from individual-preparer filtering in the frontend
 
 ### Staff Management (Admin)
 - Invite staff (email + one-time setup link, 24h expiry)
@@ -131,14 +136,38 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - Hardened JSON extraction (`parseLlmJson`) handles code fences, surrounding prose,
   trailing commas, and single quotes across all AI endpoints
 
-### Rust/WASM Contact Search
-- Contact search powered by a Rust/WASM module (`frontend/wasm-search/`)
+### Rust/WASM Compute Core
+- Production contact search is powered by Rust/WASM (`frontend/wasm-search/`), loaded lazily with a JS fallback when WASM is unavailable
+- The expanded crate also exports relevance ranking, dashboard aggregation, analytics aggregation, booking slot generation, conversation filtering, drip scheduling previews, and RFC-4180 CSV parsing
+- These additional compute exports have Rust unit coverage and are being wired into pages incrementally; current production contact search remains wired, while existing page JavaScript remains the fallback for the other functions
+- Booking slots follow the same published schedule and exact-start conflict behavior as the DPS API, including the 10 AM tax-season Saturday opening
+- **54 Rust tests pass**, including calendar-wide slot comparisons, ranking/search membership, chronological dashboard ordering, analytics row shapes, malformed-input handling, and drip schedules
 - Compiled with wasm-pack to `frontend/public/wasm/search_wasm.js` + `.wasm`
-- Loaded lazily at startup; falls back to an identical JS implementation when the
-  WASM package is absent, so search always works
-- Also ships a WASM CSV parser (`parse_csv`) for import-preview use
 - Build: `cd frontend && npm run build:wasm` (requires Rust + wasm-pack)
 - Test: `npm run test:wasm` (Rust) and `node test-search-engine.mjs` (JS fallback)
+
+## Real Booking Integration Verification
+
+The DPS repository now includes a real cross-application integration test:
+
+```bash
+cd "../DPSTAX-website-ideas/DPS-FINAL-TAX/Backend"
+npm run test:booking:real
+```
+
+It starts the actual DPS and CRM applications, uses both real MongoDB connections and a real active CRM staff account, and exercises the complete tax/realty booking lifecycle through the same authenticated proxies used by this CRM. It does not use a mock database.
+
+Verified flow:
+- Real tax and realty creation in MongoDB
+- CRM visibility of both bookings with normalized IDs
+- Duplicate realty rejection
+- Realty → real CRM contact import and test-contact deletion
+- Staff block-time enforcement
+- Manage-link lookup, same-slot reschedule, and cancellation
+- CRM realty edit, confirm, and cancel
+- Complete test-data cleanup
+
+For safety, test email delivery is suppressed and `CRM_DISABLE_SCHEDULERS=true` prevents unrelated campaign/birthday/drip sends. `backend/server.js` still starts all schedulers normally in production. The CRM app is exported for integration testing and only opens its normal listening port when `server.js` is run directly.
 
 ## Tech Stack Details
 

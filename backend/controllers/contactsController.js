@@ -147,6 +147,7 @@ export async function deleteContact(req, res) {
 
 export async function importAppointmentContact(req, res) {
   const appointmentId = String(req.body?.appointmentId || "").trim();
+  const appointmentType = req.body?.appointmentType === "realty" ? "realty" : "tax";
 
   if (!/^[0-9a-fA-F]{24}$/.test(appointmentId)) {
     return res.status(400).json({ message: "Invalid appointment ID." });
@@ -162,7 +163,10 @@ export async function importAppointmentContact(req, res) {
   }
 
   try {
-    const response = await fetch(`${apiUrl}/api/appointments`, {
+    const appointmentPath = appointmentType === "realty"
+      ? "/api/realty-appointments"
+      : "/api/appointments";
+    const response = await fetch(`${apiUrl}${appointmentPath}`, {
       headers: { "X-DPS-Staff-Key": staffKey },
       signal: AbortSignal.timeout(60000),
     });
@@ -182,7 +186,7 @@ export async function importAppointmentContact(req, res) {
     }
 
     const appointment = appointments.find(
-      (item) => String(item.id) === appointmentId
+      (item) => String(item.id ?? item._id ?? "") === appointmentId
     );
 
     if (!appointment) {
@@ -197,7 +201,7 @@ export async function importAppointmentContact(req, res) {
       phone: cleanPhone(appointment.phone),
       email: cleanEmail(appointment.email),
       tags: "",
-      notes: `Imported from DPS appointment ${appointmentId}. Marketing consent not recorded.`,
+      notes: `Imported from DPS ${appointmentType} appointment ${appointmentId}. Marketing consent not recorded.`,
     };
 
     const validationError = validateFields(fields);

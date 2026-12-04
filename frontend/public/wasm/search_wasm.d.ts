@@ -2,17 +2,42 @@
 /* eslint-disable */
 
 /**
+ * Analytics KPIs, chart rows, and metric tiles in one JSON object.
+ */
+export function compute_analytics(contacts_json: string, campaigns_json: string, appointments_json: string, messages_json: string, emails_json: string, templates_json: string, start_ms: number, end_ms: number, tz_offset_min: number): string;
+
+/**
+ * Aggregate everything the dashboard renders into one JSON object.
+ */
+export function compute_dashboard_stats(contacts_json: string, messages_json: string, campaigns_json: string, emails_json: string, appointments_json: string, today_key: string, now_ms: number, tz_offset_min: number): string;
+
+/**
+ * Per-step drip send timestamps (epoch ms) for a given enrollment time.
+ */
+export function compute_drip_preview(steps_json: string, enrolled_at_ms: number): string;
+
+/**
+ * Contact indices matching a search + message filter, in input order.
+ */
+export function filter_conversations(contacts_json: string, messages_json: string, search: string, filter: string): string;
+
+/**
+ * Bookable slot strings for a date — mirrors the DPS backend exactly.
+ */
+export function generate_slots(date: string, bookings_json: string, today_key: string): string;
+
+/**
  * Parse CSV text into `{ headers: string[], rows: string[][], count: number }`.
- * `count` is the number of data rows (excluding the header and blank rows).
  */
 export function parse_csv(csv_text: string): string;
 
 /**
- * Search contacts and return a JSON array of indices (into the input array)
- * whose name, phone, email, tags, or notes contain `query` (case-insensitive).
- *
- * An empty/whitespace query returns every index — matching the JS behavior
- * this replaces, so callers can skip the `!search ||` short-circuit.
+ * The same matches as `search_contacts`, ordered best-match-first.
+ */
+export function rank_contacts(query: string, contacts_json: string): string;
+
+/**
+ * Indices of contacts matching `query`, in input order.
  */
 export function search_contacts(query: string, contacts_json: string): string;
 
@@ -20,7 +45,13 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly compute_analytics: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number) => [number, number];
+    readonly compute_dashboard_stats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => [number, number];
+    readonly compute_drip_preview: (a: number, b: number, c: number) => [number, number];
+    readonly filter_conversations: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
+    readonly generate_slots: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly parse_csv: (a: number, b: number) => [number, number];
+    readonly rank_contacts: (a: number, b: number, c: number, d: number) => [number, number];
     readonly search_contacts: (a: number, b: number, c: number, d: number) => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
