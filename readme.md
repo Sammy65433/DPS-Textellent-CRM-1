@@ -127,7 +127,8 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - Comprehensive guides for every CRM feature (icons + cards)
 
 ### Settings
-- Account and app settings, theme toggle
+- Account and app settings
+- Light/Dark Mode toggle in the sidebar footer, with full labels when expanded and an icon-only button when collapsed; theme choice persists across pages and reloads
 
 ### Onboarding Tour
 - Each page has a guided tour; click ? button anytime

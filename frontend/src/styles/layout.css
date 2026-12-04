@@ -94,6 +94,24 @@
   align-items: center;
 }
 
+.crm-sidebar__theme {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.crm-sidebar__theme .theme-toggle-btn {
+  width: 100%;
+  margin: 0 !important;
+}
+
+.crm-sidebar.collapsed .crm-sidebar__theme .theme-toggle-btn {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+
 .theme-toggle-btn,
 .theme-toggle-btn.btn,
 button.theme-toggle-btn {

@@ -132,6 +132,9 @@ function AppLayout({ children, theme, onToggleTheme }) {
       </nav>
 
       <div className="crm-sidebar__footer">
+        <div className="crm-sidebar__theme">
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} compact={!sidebarOpen} />
+        </div>
         {sidebarOpen && (
           <>
             <div className="crm-sidebar__user">
