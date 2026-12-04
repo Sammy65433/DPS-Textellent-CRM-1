@@ -87,22 +87,44 @@ export async function updateContact(req, res) {
     return res.status(400).json({ error: "Invalid contact ID." });
   }
 
-  const fields = contactFields(req.body);
-  const validationError = validateFields(fields);
-
-  if (validationError) {
-    return res.status(400).json({ error: validationError });
-  }
-
-  const update = { ...fields };
-  if (req.body?.birthday === undefined) {
-    delete update.birthday;
-  }
-  if (fields.customFields === undefined) {
-    delete update.customFields;
-  }
-
   try {
+    const existing = await Contact.findOne({
+      _id: req.params.id,
+      userId: DPS_CONTACT_SCOPE,
+    });
+
+    if (!existing) {
+      return res.status(404).json({ error: "Contact not found." });
+    }
+
+    // PATCH is partial: merge supplied values with the stored contact so a
+    // notes-only update does not wipe the name/phone and fail validation.
+    const merged = {
+      firstName: req.body?.firstName ?? existing.firstName,
+      lastName: req.body?.lastName ?? existing.lastName,
+      phone: req.body?.phone ?? existing.phone,
+      email: req.body?.email ?? existing.email,
+      tags: req.body?.tags ?? existing.tags,
+      notes: req.body?.notes ?? existing.notes,
+      birthday: req.body?.birthday === undefined ? existing.birthday : req.body.birthday,
+      customFields: req.body?.customFields === undefined ? existing.customFields : req.body.customFields,
+    };
+
+    const fields = contactFields(merged);
+    const validationError = validateFields(fields);
+
+    if (validationError) {
+      return res.status(400).json({ error: validationError });
+    }
+
+    const update = { ...fields };
+    if (req.body?.birthday === undefined) {
+      delete update.birthday;
+    }
+    if (req.body?.customFields === undefined) {
+      delete update.customFields;
+    }
+
     const contact = await Contact.findOneAndUpdate(
       { _id: req.params.id, userId: DPS_CONTACT_SCOPE },
       { $set: update },

@@ -47,8 +47,10 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - Contact SMS/email histories load independently so a failed history request cannot block Contact Details or Documents
 - Contact Details and Documents are always visible after selection rather than hidden inside accordions
 - Contact summary state resets correctly when switching contacts; save-summary uses the supplied handler
+- Save to Notes works as a true partial update: the server merges the new notes with the stored contact instead of blanking name/phone, and the updated notes appear immediately
 - Documents use the linked DPS client account; duplicate contacts with the same exact email can securely reuse the existing linked account instead of returning a misleading 409
 - Truly unlinked contacts show a clear explanation and Connect client account action; linked contacts show document counts and connected status
+- Document downloads remain available; the nonfunctional AI/OCR button and modal were removed until a real vision/OCR provider is configured
 - Notes with suggested note chips
 
 ### Templates

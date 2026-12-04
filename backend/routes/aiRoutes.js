@@ -7,7 +7,6 @@ import {
   naturalLanguageSearch,
   smartFollowUps,
   aiScheduleAppointment,
-  extractDocumentData,
   smartReplySuggestions,
   autoTagContact,
   meetingPrepBrief,
@@ -25,7 +24,6 @@ router.post("/campaign-copy", generateCampaignCopy);
 router.post("/search", naturalLanguageSearch);
 router.post("/follow-ups", smartFollowUps);
 router.post("/schedule", aiScheduleAppointment);
-router.post("/extract-document", extractDocumentData);
 router.post("/smart-replies", smartReplySuggestions);
 router.post("/auto-tag", autoTagContact);
 router.post("/meeting-prep", meetingPrepBrief);

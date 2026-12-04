@@ -426,16 +426,6 @@ export async function aiScheduleAppointment(payload) {
   );
 }
 
-export async function extractDocumentData(payload) {
-  return apiResponse(
-    await fetch(`${API}/api/ai/extract-document`, {
-      method: "POST",
-      headers: staffHeaders(true),
-      body: JSON.stringify(payload),
-    })
-  );
-}
-
 export async function generateContactSummary(payload) {
   return apiResponse(
     await fetch(`${API}/api/ai/contact-summary`, {

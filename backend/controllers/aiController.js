@@ -461,13 +461,6 @@ If a field can't be determined, use null. Do not include markdown or explanation
   }
 }
 
-export async function extractDocumentData(req, res) {
-  return res.json({
-    extracted: {
-      message: "Document OCR requires a vision-capable model. Groq text models don't support image processing. Please review the document manually or use a vision-capable provider.",
-    },
-  });
-}
 export async function smartReplySuggestions(req, res) {
   const { contact, messages = [] } = req.body ?? {};
 

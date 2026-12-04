@@ -140,6 +140,7 @@ function App() {
     setEmailForm,
     setAlert,
     selectedContact,
+    contacts,
     editingContact,
     setEditingContact,
   });
