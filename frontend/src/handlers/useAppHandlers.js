@@ -195,9 +195,24 @@ export function useAppHandlers({
 
     const handleSendMessage = async (e, messageForm) => {
         e.preventDefault();
-        await sendMessage(messageForm);
+        const result = await sendMessage(messageForm);
         resetMessageForm();
         await loadData();
+
+        // When staff send a message, keep the contact's notes in sync so the
+        // AI prep brief / CRM notes reflect outreach history automatically.
+        if (messageForm.contactId && result) {
+            try {
+                const stamp = new Date().toLocaleString();
+                const noteText = `Message sent: ${messageForm.body || ""}`.trim();
+                const existingNotes = selectedContact?.notes || "";
+                await updateContact(messageForm.contactId, {
+                    notes: existingNotes ? `${existingNotes}\n${noteText}` : noteText,
+                });
+            } catch (error) {
+                console.error("Failed to add sent message to notes:", error);
+            }
+        }
 
         if (selectedContact) {
             await refreshSelectedConversation(selectedContact._id);
