@@ -88,10 +88,12 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - View/delete campaigns
 
 ### Automations
-- Out-of-Office Responder (date range + SMS/Email messages)
-- After-Hours Responder (time window + SMS/Email messages)
-- Birthday Greeting (daily at 9 AM ET, SMS/Email)
-- Channels: SMS only, Email only, or SMS + Email
+- Out-of-Office: save a date range, active preference, channels, and SMS/email response text
+- After-Hours: save an overnight time window, active preference, channels, and response text
+- Current responder status: those settings are stored, but inbound SMS/email processing is not connected, so automatic replies are not sent yet
+- Birthday Greeting: the daily scheduler currently sends a fixed email around 9 AM ET to matching contacts and deduplicates by date; editable active/channel/message/send-time settings are saved for future delivery support and are not all used by the current scheduler
+- Channels: SMS only, Email only, or SMS + Email. SMS requires configured Twilio and does not send in mock mode
+- Dedicated guided tour explains each card, placeholders, testing, and current delivery limitations
 
 ### Analytics (Reports)
 - Tabs: Dashboard, Messages, Text Blast, Automations, Auto Responders
@@ -128,6 +130,8 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 
 ### Onboarding Tour
 - Each page has a guided tour; click ? button anytime
+- Drip Campaigns tour breaks setup into readable cards for adding an email, setting delays, writing subject/body, and personalizing with placeholders, including bullet lists and a concrete example email
+- Automations tour covers Out-of-Office, After-Hours, Birthday Greeting, channels, placeholders, testing, and an honest explanation of current delivery limitations
 
 ### AI Chat (DPS CRM Assistant)
 - Ask anything about the CRM; knows all features

@@ -1291,8 +1291,10 @@
   position: fixed;
   bottom: 24px;
   left: 24px;
-  width: 300px;
+  width: 340px;
   max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   background: #fff;
   border-radius: 12px;
   padding: 14px 18px;
@@ -1324,6 +1326,42 @@
   font-size: 0.95rem;
   line-height: 1.6;
   margin-bottom: 16px;
+}
+
+.tour-card-list {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: #334155;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.tour-card-list li {
+  margin-bottom: 7px;
+  padding-left: 2px;
+}
+
+.tour-card-list li:last-child {
+  margin-bottom: 0;
+}
+
+.tour-card-example {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-left: 3px solid #0f5c54;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tour-card-example > strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #0f5c54;
 }
 
 .tour-card-actions {

@@ -48,7 +48,7 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
 
     return (
         <AppLayout theme={theme} onToggleTheme={onToggleTheme}>
-            <PageHeader title="Automations" subtitle="Configure auto-responders and birthday greetings (SMS + Email)." />
+            <PageHeader title="Automations" subtitle="Configure responder settings and birthday greetings." />
             {alert && <Alert variant={alert.variant}>{alert.message}</Alert>}
             {error && <Alert variant="danger">{error}</Alert>}
 
@@ -59,7 +59,7 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
                     <Row className="g-4">
                         {/* Out of Office */}
                         <Col md={6}>
-                            <Card className="crm-card border-0">
+                            <Card className="crm-card border-0" data-tour="automations-out-of-office">
                                 <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
                                     <span>Out-of-Office Responder</span>
                                     <Form.Check
@@ -101,7 +101,7 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
 
                         {/* After Hours */}
                         <Col md={6}>
-                            <Card className="crm-card border-0">
+                            <Card className="crm-card border-0" data-tour="automations-after-hours">
                                 <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
                                     <span>After-Hours Responder</span>
                                     <Form.Check
@@ -143,7 +143,7 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
 
                         {/* Birthday Greeting */}
                         <Col md={12}>
-                            <Card className="crm-card border-0">
+                            <Card className="crm-card border-0" data-tour="automations-birthday">
                                 <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
                                     <span>Birthday Greeting</span>
                                     <Form.Check
@@ -186,8 +186,8 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
                         </Col>
                     </Row>
 
-                    <p className="small text-muted mt-3">
-                        Note: Auto-responders are configured here. SMS sending requires Twilio to be configured (currently in mock mode). Birthday emails are sent automatically by the daily scheduler at 9 AM ET.
+                    <p className="small text-muted mt-3" data-tour="automations-delivery-note">
+                        <strong>Current delivery status:</strong> Out-of-office and after-hours settings are saved, but automatic replies are not sent until inbound SMS/email processing is connected. Birthday greetings currently send a fixed email through the daily scheduler around 9 AM ET; the editable channel, message, and send-time settings are saved for future delivery support. SMS requires a configured Twilio account and does not send while in mock mode.
                     </p>
                 </>
             )}

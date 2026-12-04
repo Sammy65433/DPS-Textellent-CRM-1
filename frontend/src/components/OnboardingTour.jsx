@@ -87,13 +87,115 @@ const TOURS = {
   "/drip-campaigns": [
     { selector: null, title: "Drip Campaigns 📧", text: "Create timed email sequences (drips) that send automatically to enrolled contacts at scheduled intervals. Great for welcome series, follow-ups, and re-engagement." },
     { selector: null, title: "Step 1 — Name it", text: "Enter a clear campaign name (e.g., 'Welcome Series' or 'April 15 Reminder'). This is for your reference only." },
-    { selector: null, title: "Step 2 — Add Steps", text: "Each step is one email. Set the delay in days (0 = send immediately on enrollment, 3 = wait 3 days, etc.), then write a subject and body. Use {{firstName}}, {{lastName}}, {{fullName}}, {{companyName}}, {{companyPhone}} placeholders — they auto-fill per contact." },
+    {
+      selector: null,
+      title: "Step 2 — Add an email",
+      text: "Each step is one email in your sequence. Click 'Add Step' for every email you want to send.",
+      bullets: [
+        "Step 1 is usually the welcome email.",
+        "Later steps can be reminders or follow-ups.",
+      ],
+    },
+    {
+      selector: null,
+      title: "Set the delay",
+      text: "Enter the number of days to wait before this email sends:",
+      bullets: [
+        "0 days — send immediately when the contact enrolls.",
+        "3 days — wait 3 days after the previous email sends.",
+        "Later delays build on the previous step’s actual send time.",
+      ],
+    },
+    {
+      selector: null,
+      title: "Write the subject and body",
+      text: "The subject is the email’s title. The body is the message your client reads.",
+      example: "Subject: Welcome to DPS\n\nBody: Hi {{firstName}},\nWelcome to {{companyName}}.\nCall us at {{companyPhone}} to book your visit.",
+    },
+    {
+      selector: null,
+      title: "Personalize with placeholders",
+      text: "Type these placeholders anywhere in the subject or body. They are replaced automatically for each contact when the email sends:",
+      bullets: [
+        "{{firstName}} → contact’s first name",
+        "{{lastName}} → contact’s last name",
+        "{{fullName}} → contact’s first and last name",
+        "{{companyName}} → DPS Professional Tax Services",
+        "{{companyPhone}} → (973) 327-2340",
+      ],
+    },
     { selector: null, title: "Step 3 — Use a Template", text: "Each step has a 'Use a template' dropdown. Pick an existing template to auto-fill the body, then tweak as needed." },
     { selector: null, title: "Step 4 — AI Generate", text: "Use the 'AI Generate Step' panel: pick a step number, type a goal (e.g., 'welcome new clients and ask them to upload documents'), click Generate. AI fills that step's subject + body. Review and edit before saving." },
     { selector: null, title: "Step 5 — Enroll Contacts", text: "Check the contacts you want to enroll. They must have an email address. Click 'Create & Enroll' to start the drip." },
     { selector: null, title: "How it runs", text: "The scheduler checks every minute. When a step's delay has passed, it sends the email and advances to the next step. When all steps are done, the enrollment completes. Drips run in the background — you don't need to be logged in." },
     { selector: null, title: "Tips", text: "Start with delay 0 for the first email (immediate welcome), then 3-7 days for follow-ups. Keep bodies under 500 chars for best deliverability. Test on yourself first." },
     { selector: null, title: "Done! 🎉", text: "Drip campaigns help you stay in touch automatically. Check the list for status and step progress." },
+  ],
+  "/automations": [
+    {
+      selector: null,
+      title: "Automations overview",
+      text: "Use this page to configure out-of-office replies, after-hours replies, and birthday greetings. Each card saves its settings when you change a field.",
+      bullets: [
+        "Out-of-Office uses a start and end date.",
+        "After-Hours uses a daily time window.",
+        "Birthday Greeting uses contact birthday records.",
+      ],
+    },
+    {
+      selector: '[data-tour="automations-out-of-office"]',
+      title: "Out-of-Office Responder",
+      text: "Configure the message people should receive while the office is away:",
+      bullets: [
+        "Choose the Start Date and End Date.",
+        "Choose SMS, Email, or SMS + Email.",
+        "Write a separate message for each channel.",
+        "The Active switch saves your preference.",
+      ],
+      example: "Current delivery status: settings are saved, but automatic replies are not sent yet because inbound SMS/email processing is not connected.",
+    },
+    {
+      selector: '[data-tour="automations-after-hours"]',
+      title: "After-Hours Responder",
+      text: "Configure the response for messages received outside business hours:",
+      bullets: [
+        "Start Time is when the after-hours window begins (for example, 5:00 PM).",
+        "End Time is when it ends (for example, 9:00 AM the next morning).",
+        "Choose channels and write the SMS/email messages.",
+      ],
+      example: "Current delivery status: these settings are also saved for future use; inbound SMS/email replies are not connected yet.",
+    },
+    {
+      selector: '[data-tour="automations-birthday"]',
+      title: "Birthday Greeting",
+      text: "Birthday greetings use the Birthday field on each contact. The current scheduler sends a fixed birthday email around 9 AM ET to contacts whose birthday matches the day.",
+      bullets: [
+        "The contact needs a birthday and an email address.",
+        "A contact is not emailed twice on the same date.",
+        "The editable Active, channel, message, and send-time settings are saved for future delivery support; the current fixed scheduler does not use all of them.",
+      ],
+    },
+    {
+      selector: null,
+      title: "Channels and placeholders",
+      text: "The channel selector stores your delivery preference. It does not guarantee delivery while an integration is unavailable.",
+      bullets: [
+        "Email uses Resend for the current birthday scheduler.",
+        "SMS requires a configured Twilio account and does not send in mock mode.",
+        "{{firstName}} inserts the contact’s first name in supported custom messages.",
+        "{{fullName}} and {{companyName}} can identify the client and DPS in supported templates.",
+      ],
+    },
+    {
+      selector: '[data-tour="automations-delivery-note"]',
+      title: "Check the delivery note",
+      text: "Always read the status note below the cards. It explains what is live now versus what is saved for future delivery support. Test with your own contact before relying on any automation.",
+    },
+    {
+      selector: null,
+      title: "You’re ready! 🎉",
+      text: "You now know how to configure each automation and how to verify its current delivery behavior.",
+    },
   ],
 };
 
@@ -185,6 +287,19 @@ export default function OnboardingTour() {
         </button>
         <h3 className="tour-card-title">{current.title}</h3>
         <p className="tour-card-text">{current.text}</p>
+        {Array.isArray(current.bullets) && (
+          <ul className="tour-card-list">
+            {current.bullets.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        )}
+        {current.example && (
+          <div className="tour-card-example">
+            <strong>Example</strong>
+            <div>{current.example}</div>
+          </div>
+        )}
         <div className="tour-card-actions">
           {step > 0 && (
             <Button size="sm" variant="outline-secondary" onClick={back}>
