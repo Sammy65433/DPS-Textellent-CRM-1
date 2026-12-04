@@ -223,7 +223,7 @@ export async function importAppointmentContact(req, res) {
       phone: cleanPhone(appointment.phone),
       email: cleanEmail(appointment.email),
       tags: "",
-      notes: `Imported from DPS ${appointmentType} appointment ${appointmentId}. Marketing consent not recorded.`,
+      notes: `Imported from DPS ${appointmentType} appointment. Marketing consent not recorded.`,
     };
 
     const validationError = validateFields(fields);

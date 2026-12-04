@@ -143,7 +143,22 @@ function ContactsPage({
             base = base.filter((c) => idSet.has(String(c._id)));
         }
 
-        return base;
+        // Remove duplicate contacts: same normalized email or phone number.
+        // Keeps the first occurrence so the list never shows the same person twice.
+        const seenKeys = new Set();
+        const deduped = [];
+        for (const contact of base) {
+            const key =
+                (contact.email || "").trim().toLowerCase() ||
+                (contact.phone || "").trim().toLowerCase();
+            if (key) {
+                if (seenKeys.has(key)) continue;
+                seenKeys.add(key);
+            }
+            deduped.push(contact);
+        }
+
+        return deduped;
     }, [contacts, searchTerm, activeTag, aiSearchResult, contactStatusFilter, activeList, contactLists]);
 
     async function handleSendAccountLinkInvitation() {
