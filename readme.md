@@ -129,6 +129,8 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 
 ### Help
 - Comprehensive guides for every CRM feature (icons + cards)
+- Typing in the Help search filters the knowledge base live (e.g., “booking” immediately shows the Booking guide), with a match count, clear action, and a no-results message
+- Pressing Enter or the search button asks the AI assistant; answers render with formatted bold text, bullet lists, and numbered steps instead of raw markdown
 
 ### Settings
 - Account and app settings

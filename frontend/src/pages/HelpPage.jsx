@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Alert, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
 import {
     FaColumns,
@@ -17,6 +17,7 @@ import {
 } from "react-icons/fa";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
+import MarkdownText from "../components/MarkdownText";
 import { sendAIChat } from "../api/api";
 
 const SECTIONS = [
@@ -38,6 +39,18 @@ function HelpPage({ theme, onToggleTheme }) {
     const [answer, setAnswer] = useState("");
     const [loading, setLoading] = useState(false);
 
+    const normalizedQuery = query.trim().toLowerCase();
+
+    const filteredSections = useMemo(() => {
+        if (!normalizedQuery) return SECTIONS;
+        return SECTIONS.filter((section) => {
+            if (section.title.toLowerCase().includes(normalizedQuery)) return true;
+            return section.items.some((item) =>
+                item.toLowerCase().includes(normalizedQuery)
+            );
+        });
+    }, [normalizedQuery]);
+
     async function ask() {
         if (!query.trim()) return;
         setLoading(true);
@@ -57,65 +70,97 @@ function HelpPage({ theme, onToggleTheme }) {
 
     return (
         <AppLayout theme={theme} onToggleTheme={onToggleTheme}>
-            <PageHeader title="Help & Knowledge Base" subtitle="Guides for using the DPS CRM. Ask the AI assistant anything." />
+            <PageHeader title="Help & Knowledge Base" subtitle="Search the guides below, or ask the AI assistant anything." />
 
             {/* AI Help Search */}
             <Card className="crm-card border-0 mb-4" style={{ background: "linear-gradient(135deg, #0f5c54 0%, #6e42a8 100%)", color: "#fff" }}>
                 <Card.Body>
                     <div className="d-flex align-items-center gap-2 mb-2">
                         <FaRobot style={{ fontSize: "1.5rem" }} />
-                        <h5 className="mb-0 fw-bold">Ask the AI Assistant</h5>
+                        <h5 className="mb-0 fw-bold">Help Search &amp; AI Assistant</h5>
                     </div>
                     <p className="small mb-3" style={{ opacity: 0.9 }}>
-                        Type your question (e.g., "How do I create a drip campaign?", "Where are uploaded documents?", "How do I invite staff?") and get an instant answer.
+                        Start typing to filter the knowledge base instantly. Press Enter or the search button to ask the AI assistant for a detailed answer.
                     </p>
                     <div className="d-flex gap-2">
                         <Form.Control
-                            placeholder="Type your question here..."
+                            placeholder="Search guides or ask a question (e.g., booking, documents, staff)..."
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             onKeyDown={(e) => { if (e.key === "Enter") ask(); }}
                             style={{ borderRadius: 999 }}
+                            aria-label="Search the knowledge base or ask the AI assistant"
                         />
-                        <Button variant="light" onClick={ask} disabled={loading || !query.trim()} style={{ borderRadius: 999, fontWeight: 700 }}>
+                        <Button variant="light" onClick={ask} disabled={loading || !query.trim()} style={{ borderRadius: 999, fontWeight: 700 }} aria-label="Ask the AI assistant">
                             {loading ? <Spinner animation="border" size="sm" /> : <FaSearch />}
                         </Button>
                     </div>
+
+                    {normalizedQuery && (
+                        <div className="d-flex align-items-center justify-content-between gap-2 mt-2 small" style={{ opacity: 0.95 }}>
+                            <span>
+                                {filteredSections.length === 0
+                                    ? `No knowledge-base articles matched “${query.trim()}”.`
+                                    : `${filteredSections.length} knowledge-base ${filteredSections.length === 1 ? "article" : "articles"} matched “${query.trim()}”.`}
+                            </span>
+                            <Button
+                                variant="link"
+                                size="sm"
+                                className="text-white p-0"
+                                style={{ textDecoration: "underline" }}
+                                onClick={() => { setQuery(""); setAnswer(""); }}
+                            >
+                                Clear
+                            </Button>
+                        </div>
+                    )}
+
                     {answer && (
-                        <div className="mt-3 p-3 rounded" style={{ background: "rgba(255,255,255,0.15)", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>
-                            {answer}
+                        <div className="mt-3 p-3 rounded" style={{ background: "rgba(255,255,255,0.15)", lineHeight: 1.6 }}>
+                            <div className="small fw-bold mb-2" style={{ opacity: 0.9 }}>
+                                <FaRobot className="me-1" aria-hidden="true" />
+                                AI Assistant answer
+                            </div>
+                            <MarkdownText text={answer} />
                         </div>
                     )}
                 </Card.Body>
             </Card>
 
-            <Row className="g-3">
-                {SECTIONS.map((section) => {
-                    const Icon = section.icon;
-                    return (
-                        <Col md={6} lg={4} key={section.title}>
-                            <Card className="crm-card border-0 h-100">
-                                <Card.Header
-                                    className="card-header-clean d-flex align-items-center gap-2"
-                                    style={{ borderLeft: `4px solid ${section.color}` }}
-                                >
-                                    <Icon style={{ color: section.color }} />
-                                    <span className="fw-bold">{section.title}</span>
-                                </Card.Header>
-                                <Card.Body>
-                                    <ul className="mb-0 ps-3">
-                                        {section.items.map((item, i) => (
-                                            <li key={i} className="small mb-1" style={{ lineHeight: 1.5 }}>
-                                                {item}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </Card.Body>
-                            </Card>
-                        </Col>
-                    );
-                })}
-            </Row>
+            {filteredSections.length === 0 ? (
+                <Alert variant="info" className="mb-4">
+                    Nothing in the knowledge base matched <strong>{query.trim()}</strong>. Press Enter above to ask the AI assistant, or contact DPS at <strong>(973) 327-2340</strong>.
+                </Alert>
+            ) : (
+                <Row className="g-3">
+                    {filteredSections.map((section) => {
+                        const Icon = section.icon;
+                        return (
+                            <Col md={6} lg={4} key={section.title}>
+                                <Card className="crm-card border-0 h-100">
+                                    <Card.Header
+                                        className="card-header-clean d-flex align-items-center gap-2"
+                                        style={{ borderLeft: `4px solid ${section.color}` }}
+                                    >
+                                        <Icon style={{ color: section.color }} />
+                                        <span className="fw-bold">{section.title}</span>
+                                    </Card.Header>
+                                    <Card.Body>
+                                        <ul className="mb-0 ps-3">
+                                            {section.items.map((item, i) => (
+                                                <li key={i} className="small mb-1" style={{ lineHeight: 1.5 }}>
+                                                    {item}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </Card.Body>
+                                </Card>
+                            </Col>
+                        );
+                    })}
+                </Row>
+            )}
+
             <div className="crm-card border-0 p-4 mt-4 text-center">
                 <h5 className="mb-2">Need more help?</h5>
                 <p className="text-muted mb-0">
