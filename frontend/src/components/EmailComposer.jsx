@@ -178,7 +178,7 @@ function EmailComposer({
                         </div>
 
                         {showAI && (
-                            <div className="mt-2 p-2 border rounded bg-light">
+                            <div className="mt-2 p-2 border rounded crm-soft-surface">
                                 <Form.Control
                                     className="mb-2"
                                     placeholder="What should this email say? (e.g. remind about tax deadline)"

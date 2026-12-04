@@ -221,7 +221,7 @@ function CampaignForm({
                     </div>
 
                     {showAI && (
-                        <Card className="border-0 bg-light mb-3">
+                        <Card className="border-0 crm-soft-surface mb-3">
                             <Card.Body>
                                 <Form.Group className="mb-2">
                                     <Form.Label className="small fw-semibold">Campaign goal</Form.Label>

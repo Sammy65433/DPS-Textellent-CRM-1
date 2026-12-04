@@ -116,7 +116,7 @@ function DripCampaignsPage({ theme, onToggleTheme, alert, contacts = [] }) {
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
                                 />
-                                <div className="mb-2 p-2 border rounded bg-light">
+                                <div className="mb-2 p-2 border rounded crm-soft-surface">
                                     <div className="small fw-semibold mb-1">✨ AI Generate Step</div>
                                     <div className="d-flex gap-2 mb-1">
                                         <Form.Control

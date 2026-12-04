@@ -88,7 +88,7 @@ function MessagesPage({
                                     filteredContacts.map((c) => (
                                         <div
                                             key={c._id}
-                                            className={`p-2 mb-1 rounded ${selectedContact?._id === c._id ? "bg-primary text-white" : "bg-light"}`}
+                                            className={`p-2 mb-1 rounded ${selectedContact?._id === c._id ? "bg-primary text-white" : "crm-soft-surface"}`}
                                             style={{ cursor: "pointer" }}
                                             onClick={() => onSelectContact(c)}
                                         >

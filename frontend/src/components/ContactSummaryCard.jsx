@@ -158,7 +158,7 @@ function ContactSummaryCard({
                                 )}
                             </Button>
                             {aiSummary && (
-                                <div className="contact-ai-summary mt-2 p-2 rounded bg-light small">
+                                <div className="contact-ai-summary mt-2 p-2 rounded crm-soft-surface small">
                                     <MarkdownText text={aiSummary} />
                                     {onSaveSummaryToNotes && selectedContact && (
                                         <div className="mt-2">

@@ -1200,6 +1200,55 @@
     font-size: 0.85rem;
 }
 
+/* Soft surface for content boxes inside dark CRM cards (replaces hardcoded bg-light) */
+.crm-soft-surface {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(245, 211, 108, 0.25);
+}
+
+/* Tables across the CRM — readable in light + dark themes */
+.contacts-table,
+.table {
+    --bs-table-color: #263b38;
+    --bs-table-bg: transparent;
+    --bs-table-border-color: rgba(20, 109, 115, 0.18);
+}
+
+.contacts-table thead th,
+.table thead th {
+    color: #0f5c54 !important;
+    background: transparent !important;
+    border-bottom: 2px solid rgba(245, 211, 108, 0.65) !important;
+}
+
+.contacts-table tbody td,
+.table tbody td {
+    color: #263b38 !important;
+    background: transparent !important;
+    border-color: rgba(20, 109, 115, 0.14) !important;
+}
+
+[data-theme="dark"] .table,
+[data-theme="dark"] .contacts-table {
+    --bs-table-color: #e5edf0;
+    --bs-table-bg: transparent;
+    --bs-table-border-color: rgba(139, 92, 246, 0.35);
+}
+
+[data-theme="dark"] .table thead th,
+[data-theme="dark"] .contacts-table thead th {
+    color: #f5e7c0 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-bottom: 2px solid rgba(245, 211, 108, 0.45) !important;
+}
+
+[data-theme="dark"] .table tbody td,
+[data-theme="dark"] .contacts-table tbody td {
+    color: #e5edf0 !important;
+    background: transparent !important;
+    border-color: rgba(139, 92, 246, 0.22) !important;
+}
+
 /* ---- Contacts table mobile polish ---- */
 .contacts-table-wrapper {
     overflow-x: auto;
@@ -1209,6 +1258,43 @@
 .contacts-table {
     min-width: 720px;
     font-size: 0.85rem;
+}
+
+/* Contacts table — keep readable in light + dark themes */
+.contacts-table {
+    --bs-table-color: #263b38;
+    --bs-table-bg: transparent;
+    --bs-table-border-color: rgba(20, 109, 115, 0.18);
+}
+
+.contacts-table thead th {
+    color: #0f5c54 !important;
+    background: transparent !important;
+    border-bottom: 2px solid rgba(245, 211, 108, 0.65) !important;
+}
+
+.contacts-table tbody td {
+    color: #263b38 !important;
+    background: transparent !important;
+    border-color: rgba(20, 109, 115, 0.14) !important;
+}
+
+[data-theme="dark"] .contacts-table {
+    --bs-table-color: #e5edf0;
+    --bs-table-bg: transparent;
+    --bs-table-border-color: rgba(139, 92, 246, 0.35);
+}
+
+[data-theme="dark"] .contacts-table thead th {
+    color: #f5e7c0 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-bottom: 2px solid rgba(245, 211, 108, 0.45) !important;
+}
+
+[data-theme="dark"] .contacts-table tbody td {
+    color: #e5edf0 !important;
+    background: transparent !important;
+    border-color: rgba(139, 92, 246, 0.22) !important;
 }
 
 .contacts-table th,
