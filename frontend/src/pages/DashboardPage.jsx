@@ -419,9 +419,8 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                                 return (
                                     <div
                                         key={a.id}
-                                        className="d-flex align-items-center gap-3 p-2 rounded"
+                                        className="d-flex align-items-center gap-3 p-2 rounded week-booking-row"
                                         style={{
-                                            background: color.bg,
                                             borderLeft: `4px solid ${color.dot}`,
                                         }}
                                     >
@@ -435,7 +434,7 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                                             }}
                                         />
                                         <div className="flex-grow-1">
-                                            <div className="fw-semibold" style={{ color: color.text }}>
+                                            <div className="fw-semibold">
                                                 {a.first_name} {a.last_name}{" "}
                                                 <span className="text-muted fw-normal">
                                                     · {a.appointment_date} {a.appointment_time}
