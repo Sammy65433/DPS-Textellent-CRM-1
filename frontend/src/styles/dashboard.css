@@ -280,6 +280,32 @@
     background: rgba(255, 255, 255, 0.05);
 }
 
+/* Long content lists should scroll inside the card, not overflow */
+.dashboard-page-tight .crm-card .list-group {
+    max-height: 460px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.dashboard-page-tight .crm-card .list-group .list-group-item {
+    flex-shrink: 0;
+}
+
+/* Slim themed scrollbar for dashboard lists */
+.dashboard-page-tight .crm-card .list-group::-webkit-scrollbar {
+    width: 8px;
+}
+
+.dashboard-page-tight .crm-card .list-group::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #f5d36c, #8b5cf6);
+    border-radius: 999px;
+}
+
+.dashboard-page-tight .crm-card .list-group::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 999px;
+}
+
 .dashboard-page-tight .crm-card small {
     color: #b9d6ca;
 }
