@@ -80,7 +80,8 @@ export function parseBrief(raw) {
             }
 
             const label =
-                /^\*\*([^*]+)\*\*\s*:?\s*(.*)$/.exec(content) ||
+                /^\*\*([^*]+)\*\*\s*:\s*(.*)$/.exec(content) ||
+                /^\*\*([^*]+)\*\*\s*$/.exec(content) ||
                 /^([A-Z][A-Za-z0-9 /&'()\-]{2,60}):\s*(.*)$/.exec(content);
 
             if (label) {
