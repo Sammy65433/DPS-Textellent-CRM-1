@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Accordion, Alert, Button, Card, Col, Row, Spinner } from "react-bootstrap";
+import { Alert, Button, Card, Col, Row, Spinner } from "react-bootstrap";
 import { FaTrash } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
@@ -236,54 +236,47 @@ function EmailsPage({
                         </Card>
 
                         {selectedContact && (
-                            <Accordion className="mb-3" defaultActiveKey="0">
-                                <Accordion.Item eventKey="0">
-                                    <Accordion.Header>Contact Details</Accordion.Header>
-                                    <Accordion.Body>
-                                        <EmailContactSummaryCard
-                                            selectedContact={selectedContact}
-                                            emailMessages={emailMessages}
-                                        />
-                                        <div className="d-flex flex-wrap gap-2 mt-2">
-                                            <Button
-                                                size="sm"
-                                                variant="success"
-                                                onClick={() =>
-                                                    navigate("/booking", {
-                                                        state: {
-                                                            customer: {
-                                                                first_name: selectedContact.firstName || "",
-                                                                last_name: selectedContact.lastName || "",
-                                                                phone: selectedContact.phone || "",
-                                                                email: selectedContact.email || "",
-                                                            },
-                                                        },
-                                                    })
-                                                }
-                                            >
-                                                Book Appointment
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="outline-primary"
-                                                disabled={sendingInvite || !selectedContact.email}
-                                                onClick={handleSendAccountLinkInvitation}
-                                            >
-                                                {sendingInvite ? "Sending..." : "Send Link Invite"}
-                                            </Button>
-                                        </div>
-                                    </Accordion.Body>
-                                </Accordion.Item>
-                                <Accordion.Item eventKey="1">
-                                    <Accordion.Header>Documents</Accordion.Header>
-                                    <Accordion.Body>
-                                        <ContactDocuments
-                                            key={selectedContact?._id || "none"}
-                                            contactId={selectedContact?._id}
-                                        />
-                                    </Accordion.Body>
-                                </Accordion.Item>
-                            </Accordion>
+                            <section className="mb-3" aria-label="Selected contact information">
+                                <h2 className="h6 mb-2">Contact Details</h2>
+                                <EmailContactSummaryCard
+                                    selectedContact={selectedContact}
+                                    emailMessages={emailMessages}
+                                />
+                                <div className="d-flex flex-wrap gap-2 mb-3">
+                                    <Button
+                                        size="sm"
+                                        variant="success"
+                                        onClick={() =>
+                                            navigate("/booking", {
+                                                state: {
+                                                    customer: {
+                                                        first_name: selectedContact.firstName || "",
+                                                        last_name: selectedContact.lastName || "",
+                                                        phone: selectedContact.phone || "",
+                                                        email: selectedContact.email || "",
+                                                    },
+                                                },
+                                            })
+                                        }
+                                    >
+                                        Book Appointment
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="outline-primary"
+                                        disabled={sendingInvite || !selectedContact.email}
+                                        onClick={handleSendAccountLinkInvitation}
+                                    >
+                                        {sendingInvite ? "Sending..." : "Send Link Invite"}
+                                    </Button>
+                                </div>
+
+                                <h2 className="h6 mb-2">Documents</h2>
+                                <ContactDocuments
+                                    key={selectedContact?._id || "none"}
+                                    contactId={selectedContact?._id}
+                                />
+                            </section>
                         )}
 
                         <div className="crm-card page-panel-emails-secondary border-0" data-tour="emails-compose">

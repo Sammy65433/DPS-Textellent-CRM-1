@@ -45,6 +45,7 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - Send SMS/Email, book appointments, send account-link invitations
 - Conversation history, documents, AI smart replies
 - Contact SMS/email histories load independently so a failed history request cannot block Contact Details or Documents
+- Contact Details and Documents are always visible after selection rather than hidden inside accordions
 - Contact summary state resets correctly when switching contacts; save-summary uses the supplied handler
 - Documents use the linked DPS client account; duplicate contacts with the same exact email can securely reuse the existing linked account instead of returning a misleading 409
 - Truly unlinked contacts show a clear explanation and Connect client account action; linked contacts show document counts and connected status
@@ -67,7 +68,7 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 ### Emails
 - View and send individual emails to contacts
 - Email history matches both the contact ObjectId and exact recipient email, so duplicate-contact and older unlinked-email records appear correctly; Delete All uses the same scope
-- Contact Details opens by default, and its React hooks/state remain stable when selecting or clearing contacts
+- Contact Details and Documents render immediately when a contact is selected (no accordion expansion required), and React hooks/state remain stable when selecting or clearing contacts
 - AI Generate Email (subject + body from goal)
 - AI Suggest Replies based on email history
 - AI Summary of contact's email thread (save to notes)

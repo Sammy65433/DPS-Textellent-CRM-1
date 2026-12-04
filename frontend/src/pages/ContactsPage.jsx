@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Accordion, Alert, Badge, Button, Card, Col, Form, Row } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Col, Form, Row } from "react-bootstrap";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
@@ -391,58 +391,51 @@ function ContactsPage({
                     />
 
                     {selectedContact && (
-                        <Accordion className="mt-3" defaultActiveKey="0">
-                            <Accordion.Item eventKey="0">
-                                <Accordion.Header>Contact Details</Accordion.Header>
-                                <Accordion.Body>
-                                    <ContactSummaryCard
-data-tour="contacts-summary"
-                                        selectedContact={selectedContact}
-                                        conversation={conversation}
-                                        emailMessages={emailMessages}
-                                        onSaveSummaryToNotes={onSaveSummaryToNotes}
-                                    />
-                                    <div className="d-flex flex-wrap gap-2 mt-2">
-                                        <Button
-                                            size="sm"
-                                            variant="success"
-                                            onClick={() =>
-                                                navigate("/booking", {
-                                                    state: {
-                                                        customer: {
-                                                            first_name: selectedContact.firstName || "",
-                                                            last_name: selectedContact.lastName || "",
-                                                            phone: selectedContact.phone || "",
-                                                            email: selectedContact.email || "",
-                                                        },
-                                                    },
-                                                })
-                                            }
-                                        >
-                                            Book Appointment
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            variant="outline-primary"
-                                            disabled={sendingInvite || !selectedContact.email}
-                                            onClick={handleSendAccountLinkInvitation}
-                                        >
-                                            {sendingInvite ? "Sending..." : "Send Link Invite"}
-                                        </Button>
-                                    </div>
-                                </Accordion.Body>
-                            </Accordion.Item>
-                            <Accordion.Item eventKey="1">
-                                <Accordion.Header>Documents</Accordion.Header>
-                                <Accordion.Body>
-                                    <ContactDocuments
-data-tour="contacts-documents"
-                                        key={selectedContact?._id || "none"}
-                                        contactId={selectedContact?._id}
-                                    />
-                                </Accordion.Body>
-                            </Accordion.Item>
-                        </Accordion>
+                        <section className="mt-3" aria-label="Selected contact information">
+                            <h2 className="h6 mb-2">Contact Details</h2>
+                            <div data-tour="contacts-summary">
+                                <ContactSummaryCard
+                                    selectedContact={selectedContact}
+                                    conversation={conversation}
+                                    emailMessages={emailMessages}
+                                    onSaveSummaryToNotes={onSaveSummaryToNotes}
+                                />
+                            </div>
+                            <div className="d-flex flex-wrap gap-2 mb-3">
+                                <Button
+                                    size="sm"
+                                    variant="success"
+                                    onClick={() =>
+                                        navigate("/booking", {
+                                            state: {
+                                                customer: {
+                                                    first_name: selectedContact.firstName || "",
+                                                    last_name: selectedContact.lastName || "",
+                                                    phone: selectedContact.phone || "",
+                                                    email: selectedContact.email || "",
+                                                },
+                                            },
+                                        })
+                                    }
+                                >
+                                    Book Appointment
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline-primary"
+                                    disabled={sendingInvite || !selectedContact.email}
+                                    onClick={handleSendAccountLinkInvitation}
+                                >
+                                    {sendingInvite ? "Sending..." : "Send Link Invite"}
+                                </Button>
+                            </div>
+
+                            <h2 className="h6 mb-2">Documents</h2>
+                            <ContactDocuments
+                                key={selectedContact?._id || "none"}
+                                contactId={selectedContact?._id}
+                            />
+                        </section>
                     )}
                 </Col>
 
