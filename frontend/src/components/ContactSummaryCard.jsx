@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, Badge, Button, Spinner } from "react-bootstrap";
 import MarkdownText from "./MarkdownText";
 import { generateContactSummary, autoTagContact } from "../api/api";
@@ -16,11 +16,20 @@ function ContactSummaryCard({
     selectedContact,
     conversation = [],
     emailMessages = [],
+    onSaveSummaryToNotes,
 }) {
     const [aiSummary, setAiSummary] = useState("");
     const [loadingSummary, setLoadingSummary] = useState(false);
     const [suggestedTags, setSuggestedTags] = useState([]);
     const [loadingTags, setLoadingTags] = useState(false);
+
+    useEffect(() => {
+        // Do not carry AI output (or its save handler path) into another contact.
+        setAiSummary("");
+        setSuggestedTags([]);
+        setLoadingSummary(false);
+        setLoadingTags(false);
+    }, [selectedContact?._id]);
 
     if (!selectedContact) {
         return (

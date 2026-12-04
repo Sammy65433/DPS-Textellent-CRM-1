@@ -174,6 +174,7 @@ function App() {
                 emails={emails}
                 onDeleteMessage={handleDeleteMessage}
                 onDeleteEmail={handleDeleteEmail}
+                onRefreshActivity={loadData}
               />
             </ProtectedRoute>
           }

@@ -17,14 +17,35 @@ async function linkedCustomerId(contactId) {
 
   if (!contact) return { status: 404, message: "Contact not found." };
 
-  if (!contact.supabaseCustomerId) {
-    return {
-      status: 409,
-      message: "This contact has no connected client account.",
-    };
+  if (contact.supabaseCustomerId) {
+    return { customerId: contact.supabaseCustomerId };
   }
 
-  return { customerId: contact.supabaseCustomerId };
+  // Duplicate CRM contacts can represent the same DPS client. Reuse an
+  // already-verified client link only when the email matches exactly and the
+  // contact is in the same DPS-only scope. This avoids a misleading 409 on the
+  // duplicate row without weakening staff or customer authorization.
+  const email = String(contact.email || "").trim().toLowerCase();
+  if (email) {
+    const linkedDuplicate = await Contact.findOne({
+      userId: CONTACT_SCOPE,
+      email,
+      supabaseCustomerId: { $ne: null },
+    }).select("+supabaseCustomerId");
+
+    if (linkedDuplicate?.supabaseCustomerId) {
+      return {
+        customerId: linkedDuplicate.supabaseCustomerId,
+        linkedContactId: String(linkedDuplicate._id),
+        matchedByEmail: true,
+      };
+    }
+  }
+
+  return {
+    status: 409,
+    message: "This contact has no connected client account. Connect an existing DPS client account by email to view documents.",
+  };
 }
 
 function dpsConnection() {
@@ -172,6 +193,7 @@ router.get("/contacts/:contactId/documents", async (req, res) => {
 
     return res.json({
       documents: Array.isArray(data.documents) ? data.documents : [],
+      linkedByEmail: Boolean(linked.matchedByEmail),
     });
   } catch (error) {
     console.error("CRM document metadata request failed:", error);

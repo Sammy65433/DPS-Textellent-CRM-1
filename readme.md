@@ -25,6 +25,8 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 
 ### Dashboard
 - Contact, message, template, campaign, and email counts
+- Recent Messages and Recent Emails show the five newest real MongoDB records with bodies/subjects, recipients, and local timestamps
+- Both recent-activity cards have Refresh and View all controls; refreshes bypass browser caching, and deleted rows are removed from selection state
 - Today's appointments and this week's bookings
 - New client signups alert (last 7 days)
 - AI Follow-Up Suggestions (AI analyzes contacts, suggests actions)
@@ -42,6 +44,10 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - AI Search (natural language), AI Summary (save to notes), Suggest Tags
 - Send SMS/Email, book appointments, send account-link invitations
 - Conversation history, documents, AI smart replies
+- Contact SMS/email histories load independently so a failed history request cannot block Contact Details or Documents
+- Contact summary state resets correctly when switching contacts; save-summary uses the supplied handler
+- Documents use the linked DPS client account; duplicate contacts with the same exact email can securely reuse the existing linked account instead of returning a misleading 409
+- Truly unlinked contacts show a clear explanation and Connect client account action; linked contacts show document counts and connected status
 - Notes with suggested note chips
 
 ### Templates
@@ -60,6 +66,8 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 
 ### Emails
 - View and send individual emails to contacts
+- Email history matches both the contact ObjectId and exact recipient email, so duplicate-contact and older unlinked-email records appear correctly; Delete All uses the same scope
+- Contact Details opens by default, and its React hooks/state remain stable when selecting or clearing contacts
 - AI Generate Email (subject + body from goal)
 - AI Suggest Replies based on email history
 - AI Summary of contact's email thread (save to notes)
@@ -124,6 +132,12 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 ### AI Chat (DPS CRM Assistant)
 - Ask anything about the CRM; knows all features
 
+### Public DPS Website Assistant
+- Updated alongside the DPS booking/email work with the same current office hours and booking guidance used by the CRM
+- Customer-friendly suggested questions, concise bullets/steps, safe website links, conversation context, and clear missing-confirmation-email help
+- Instant answers for common business questions, Groq for other questions, and useful DPS fallback responses if the AI provider is unavailable
+- DPS booking responses now report confirmation-email failures so customers know when a booking saved but its email did not send
+
 ### AI Performance (LLM Cache)
 - All Groq calls go through an in-memory response cache (`backend/services/llmCache.js`)
 - Identical requests (same prompt + settings) served instantly from memory for 10 min
@@ -145,6 +159,20 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - Compiled with wasm-pack to `frontend/public/wasm/search_wasm.js` + `.wasm`
 - Build: `cd frontend && npm run build:wasm` (requires Rust + wasm-pack)
 - Test: `npm run test:wasm` (Rust) and `node test-search-engine.mjs` (JS fallback)
+
+## Real Dashboard & Contact Verification
+
+Read-only tests use the actual CRM app, real MongoDB, and a real active staff account. They create no messages, emails, contacts, or documents:
+
+```bash
+cd backend
+npm run test:dashboard:real
+npm run test:documents:real
+```
+
+- `test:dashboard:real` verifies the five newest messages and emails against MongoDB IDs, bodies/subjects, recipients, and timestamps.
+- `test:documents:real` verifies direct client links, duplicate-email document resolution, clear 409s for truly unlinked contacts, and same-email contact email histories.
+- Verified results include the duplicate contact returning HTTP 200 with its two shared-client documents, the linked contacts returning their real documents, and contact email histories matching MongoDB.
 
 ## Real Booking Integration Verification
 

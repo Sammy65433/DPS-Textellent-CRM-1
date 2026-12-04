@@ -216,7 +216,7 @@ export async function linkClientAccount(contactId) {
 
 export async function fetchMessages() {
   return apiResponse(
-    await fetch(`${API}/api/messages`, { headers: staffHeaders() })
+    await fetch(`${API}/api/messages`, { headers: staffHeaders(), cache: "no-store" })
   );
 }
 
@@ -263,7 +263,7 @@ export async function deleteConversationByContact(contactId) {
 
 export async function fetchEmails() {
   return apiResponse(
-    await fetch(`${API}/api/emails`, { headers: staffHeaders() })
+    await fetch(`${API}/api/emails`, { headers: staffHeaders(), cache: "no-store" })
   );
 }
 

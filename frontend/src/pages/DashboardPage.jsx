@@ -24,6 +24,11 @@ import { createContact, createCampaign, getSmartFollowUps, getRevenueInsights, f
 import { FaCalendarCheck } from "react-icons/fa";
 
 
+function formatActivityDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+}
+
 const PREPARER_COLORS = {
     "Pierre Polidor": { bg: "#eff6ff", text: "#1e40af", dot: "#2563eb" },
     "Dalia Pierre": { bg: "#f5f0ff", text: "#6b21a8", dot: "#9333ea" },
@@ -43,6 +48,7 @@ function DashboardPage({
     emails = [],
     onDeleteMessage,
     onDeleteEmail,
+    onRefreshActivity,
 }) {
     const recentMessages = [...messages]
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -80,12 +86,24 @@ const [appointments, setAppointments] = useState([]);
     const [dripCampaigns, setDripCampaigns] = useState([]);
     const [selectedMessageIds, setSelectedMessageIds] = useState([]);
     const [selectedEmailIds, setSelectedEmailIds] = useState([]);
+    const [refreshingActivity, setRefreshingActivity] = useState(false);
+
+    async function refreshActivity() {
+        if (!onRefreshActivity || refreshingActivity) return;
+        setRefreshingActivity(true);
+        try {
+            await onRefreshActivity();
+        } finally {
+            setRefreshingActivity(false);
+        }
+    }
 
     async function handleDeleteRecentMessage(msg) {
         if (!onDeleteMessage) return;
         if (!window.confirm("Are you sure you want to delete this message?")) return;
         try {
             await onDeleteMessage(msg._id);
+            setSelectedMessageIds((current) => current.filter((id) => id !== msg._id));
         } catch (error) {
             // handler already alerts
         }
@@ -96,6 +114,7 @@ const [appointments, setAppointments] = useState([]);
         if (!window.confirm("Are you sure you want to delete this email?")) return;
         try {
             await onDeleteEmail(email._id);
+            setSelectedEmailIds((current) => current.filter((id) => id !== email._id));
         } catch (error) {
             // handler already alerts
         }
@@ -625,17 +644,30 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
             <Row className="g-4 section-spacer">
                 <Col md={6}>
                     <Card className="crm-card panel-messages border-0" data-tour="dashboard-messages">
-                        <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
+                        <Card.Header className="card-header-clean d-flex justify-content-between align-items-center gap-2 flex-wrap">
                             <span>Recent Messages</span>
-                            {selectedMessageIds.length > 0 && (
+                            <div className="d-flex gap-2 flex-wrap">
+                                {selectedMessageIds.length > 0 && (
+                                    <Button
+                                        size="sm"
+                                        variant="danger"
+                                        onClick={handleBulkDeleteMessages}
+                                    >
+                                        Delete selected ({selectedMessageIds.length})
+                                    </Button>
+                                )}
+                                <Button as={Link} to="/messages" size="sm" variant="outline-primary">
+                                    View all
+                                </Button>
                                 <Button
                                     size="sm"
-                                    variant="danger"
-                                    onClick={handleBulkDeleteMessages}
+                                    variant="outline-secondary"
+                                    onClick={refreshActivity}
+                                    disabled={refreshingActivity}
                                 >
-                                    Delete selected ({selectedMessageIds.length})
+                                    {refreshingActivity ? "Refreshing..." : "Refresh"}
                                 </Button>
-                            )}
+                            </div>
                         </Card.Header>
                         <ListGroup variant="flush">
                             {recentMessages.length === 0 ? (
@@ -664,9 +696,9 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                                                         ? `${msg.contactId.firstName} ${msg.contactId.lastName || ""}`
                                                         : msg.toPhone || msg.fromPhone}
                                                 </div>
-                                                <div>{msg.body}</div>
+                                                <div style={{ overflowWrap: "anywhere" }}>{msg.body}</div>
                                                 <small className="text-muted">
-                                                    {msg.direction} • {new Date(msg.createdAt).toLocaleString()}
+                                                    {msg.direction} • {formatActivityDate(msg.createdAt)}
                                                 </small>
                                             </div>
                                             <Button
@@ -688,17 +720,30 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
 
                 <Col md={6}>
                     <Card className="crm-card panel-emails border-0">
-                        <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
+                        <Card.Header className="card-header-clean d-flex justify-content-between align-items-center gap-2 flex-wrap">
                             <span>Recent Emails</span>
-                            {selectedEmailIds.length > 0 && (
+                            <div className="d-flex gap-2 flex-wrap">
+                                {selectedEmailIds.length > 0 && (
+                                    <Button
+                                        size="sm"
+                                        variant="danger"
+                                        onClick={handleBulkDeleteEmails}
+                                    >
+                                        Delete selected ({selectedEmailIds.length})
+                                    </Button>
+                                )}
+                                <Button as={Link} to="/emails" size="sm" variant="outline-primary">
+                                    View all
+                                </Button>
                                 <Button
                                     size="sm"
-                                    variant="danger"
-                                    onClick={handleBulkDeleteEmails}
+                                    variant="outline-secondary"
+                                    onClick={refreshActivity}
+                                    disabled={refreshingActivity}
                                 >
-                                    Delete selected ({selectedEmailIds.length})
+                                    {refreshingActivity ? "Refreshing..." : "Refresh"}
                                 </Button>
-                            )}
+                            </div>
                         </Card.Header>
                         <ListGroup variant="flush">
                             {recentEmails.length === 0 ? (
@@ -723,9 +768,9 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                                             />
                                             <div className="flex-grow-1">
                                                 <div className="fw-semibold">{email.toEmail}</div>
-                                                <div>{email.subject}</div>
+                                                <div style={{ overflowWrap: "anywhere" }}>{email.subject}</div>
                                                 <small className="text-muted">
-                                                    email • {new Date(email.createdAt).toLocaleString()}
+                                                    email • {formatActivityDate(email.createdAt)}
                                                 </small>
                                             </div>
                                             <Button

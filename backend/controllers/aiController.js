@@ -24,8 +24,9 @@ async function getAvailableModels(apiKey) {
              lower.includes("gemma") || lower.includes("mixtral") || lower.includes("deepseek");
     });
 
-    // Sort: prefer gpt-oss-20b (fastest), then qwen, then others
-    const priority = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"];
+    // Qwen is enabled for this project; GPT-OSS currently returns project-level
+    // 403s, so try the known-working model before the other fallbacks.
+    const priority = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b", "openai/gpt-oss-120b"];
     const sorted = [
       ...priority.filter((m) => chatModels.includes(m)),
       ...chatModels.filter((m) => !priority.includes(m)),

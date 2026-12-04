@@ -160,12 +160,35 @@ export function useAppHandlers({
             toEmail: contact.email || "",
         }));
 
+        // Contact details and documents must remain usable even if either
+        // conversation API fails. Load independently and always clear loading.
         setLoadingConversation(true);
-        await refreshSelectedConversation(contact._id);
-        setLoadingConversation(false);
-
         setLoadingEmails(true);
-        await refreshSelectedEmails(contact._id);
+
+        const [conversationResult, emailResult] = await Promise.allSettled([
+            fetchConversation(contact._id),
+            fetchEmailsByContact(contact._id),
+        ]);
+
+        setConversation(
+            conversationResult.status === "fulfilled" && Array.isArray(conversationResult.value)
+                ? conversationResult.value
+                : []
+        );
+        setEmailMessages(
+            emailResult.status === "fulfilled" && Array.isArray(emailResult.value)
+                ? emailResult.value
+                : []
+        );
+
+        if (conversationResult.status === "rejected") {
+            console.error("Contact SMS history failed:", conversationResult.reason);
+        }
+        if (emailResult.status === "rejected") {
+            console.error("Contact email history failed:", emailResult.reason);
+        }
+
+        setLoadingConversation(false);
         setLoadingEmails(false);
     };
 

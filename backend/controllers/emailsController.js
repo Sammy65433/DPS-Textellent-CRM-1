@@ -31,6 +31,16 @@ function renderTemplate(body, contact) {
   return result;
 }
 
+// A client can have duplicate CRM contacts or older emails with no contactId.
+// Keep history and deletion scoped to this staff-only DPS scope, but match the
+// verified contact's exact email as well as its ObjectId.
+function emailThreadFilter(contact) {
+  const conditions = [{ contactId: contact._id }];
+  const email = cleanEmail(contact.email);
+  if (email) conditions.push({ toEmail: email });
+  return { userId: DPS_SCOPE, $or: conditions };
+}
+
 export async function sendEmailMessage(req, res) {
   const { contactId, toEmail, subject, body, templateId } = req.body ?? {};
 
@@ -158,10 +168,7 @@ export async function getEmailsByContact(req, res) {
       return res.status(404).json({ error: "Contact not found." });
     }
 
-    const emails = await EmailMessage.find({
-      userId: DPS_SCOPE,
-      contactId: contact._id,
-    }).sort({ createdAt: 1 });
+    const emails = await EmailMessage.find(emailThreadFilter(contact)).sort({ createdAt: 1 });
 
     return res.status(200).json(emails);
   } catch (error) {
@@ -210,10 +217,7 @@ export async function deleteEmailsByContact(req, res) {
       return res.status(404).json({ error: "Contact not found." });
     }
 
-    const result = await EmailMessage.deleteMany({
-      userId: DPS_SCOPE,
-      contactId: contact._id,
-    });
+    const result = await EmailMessage.deleteMany(emailThreadFilter(contact));
 
     return res.json({
       success: true,

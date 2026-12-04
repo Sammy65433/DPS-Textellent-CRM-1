@@ -236,7 +236,7 @@ function EmailsPage({
                         </Card>
 
                         {selectedContact && (
-                            <Accordion className="mb-3" defaultActiveKey="">
+                            <Accordion className="mb-3" defaultActiveKey="0">
                                 <Accordion.Item eventKey="0">
                                     <Accordion.Header>Contact Details</Accordion.Header>
                                     <Accordion.Body>

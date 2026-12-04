@@ -17,6 +17,8 @@ function ContactDocuments({ contactId }) {
   const [loading, setLoading] = useState(false);
   const [downloadingId, setDownloadingId] = useState(null);
   const [error, setError] = useState("");
+  const [linkRequired, setLinkRequired] = useState(false);
+  const [accountLinked, setAccountLinked] = useState(false);
   const [linking, setLinking] = useState(false);
   const [linkMessage, setLinkMessage] = useState("");
   const [extractingId, setExtractingId] = useState(null);
@@ -31,6 +33,8 @@ function ContactDocuments({ contactId }) {
     try {
       const result = await linkClientAccount(contactId);
       setLinkMessage(result?.message || "Client account connected.");
+      setAccountLinked(true);
+      setLinkRequired(false);
       // reload documents now that the contact is linked
       const items = await fetchContactDocuments(contactId);
       setDocuments(items);
@@ -46,6 +50,9 @@ function ContactDocuments({ contactId }) {
 
     setDocuments([]);
     setError("");
+    setLinkRequired(false);
+    setAccountLinked(false);
+    setLinkMessage("");
 
     if (!contactId) {
       setLoading(false);
@@ -56,11 +63,16 @@ function ContactDocuments({ contactId }) {
 
     fetchContactDocuments(contactId)
       .then((result) => {
-        if (active) setDocuments(result);
+        if (active) {
+          setDocuments(result);
+          setAccountLinked(true);
+        }
       })
       .catch((requestError) => {
         if (active) {
-          setError(requestError.message || "Could not load documents.");
+          const message = requestError.message || "Could not load documents.";
+          setError(message);
+          setLinkRequired(message.includes("no connected client account"));
         }
       })
       .finally(() => {
@@ -150,21 +162,33 @@ function ContactDocuments({ contactId }) {
           </Spinner>
         ) : (
           <>
-            <div className="d-flex justify-content-between align-items-center mb-2">
-              <Button
-                size="sm"
-                variant="outline-primary"
-                disabled={linking}
-                onClick={handleLinkClient}
-              >
-                {linking ? "Connecting..." : "Connect client account"}
-              </Button>
+            <div className="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+              {accountLinked ? (
+                <Badge bg="success">Client account connected</Badge>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline-primary"
+                  disabled={linking}
+                  onClick={handleLinkClient}
+                >
+                  {linking ? "Connecting..." : "Connect client account"}
+                </Button>
+              )}
               <span className="text-muted small">
-                Links an existing client account by email.
+                {accountLinked
+                  ? `${documents.length} uploaded document${documents.length === 1 ? "" : "s"} found.`
+                  : "Link an existing client account by email to view uploads."}
               </span>
             </div>
 
-            {error && (
+            {linkRequired && (
+              <Alert variant="info" role="alert">
+                This contact does not have a connected DPS client account. Connect the account that uses this contact’s email address to see uploaded documents.
+              </Alert>
+            )}
+
+            {error && !linkRequired && (
               <Alert variant="warning" role="alert">
                 {error}
               </Alert>
@@ -177,7 +201,7 @@ function ContactDocuments({ contactId }) {
             )}
 
             {!error && documents.length === 0 && (
-              <p className="text-muted mb-0">No documents listed.</p>
+              <p className="text-muted mb-0">No documents have been uploaded by this client yet.</p>
             )}
 
             {documents.length > 0 && (

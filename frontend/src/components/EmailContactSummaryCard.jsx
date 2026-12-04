@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Card, Badge } from "react-bootstrap";
 import { generateContactSummary } from "../api/api";
 import MarkdownText from "./MarkdownText";
@@ -12,6 +12,15 @@ import {
 } from "react-icons/fa";
 
 function EmailContactSummaryCard({ selectedContact, emailMessages = [] }) {
+    // Hooks must run in the same order when selecting and clearing contacts.
+    const [summary, setSummary] = useState("");
+    const [loadingSummary, setLoadingSummary] = useState(false);
+
+    useEffect(() => {
+        setSummary("");
+        setLoadingSummary(false);
+    }, [selectedContact?._id]);
+
     if (!selectedContact) {
         return (
             <Card className="crm-card page-panel-emails-secondary border-0 mb-3">
@@ -33,9 +42,6 @@ function EmailContactSummaryCard({ selectedContact, emailMessages = [] }) {
     const tagList = selectedContact.tags
         ? selectedContact.tags.split(",").map(tag => tag.trim()).filter(Boolean)
         : [];
-
-    const [summary, setSummary] = useState("");
-    const [loadingSummary, setLoadingSummary] = useState(false);
 
     async function handleSummary() {
         if (!selectedContact) return;
