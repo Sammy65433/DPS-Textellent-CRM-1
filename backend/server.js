@@ -147,7 +147,7 @@ app.post(
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
           body: JSON.stringify(req.body),
-          signal: AbortSignal.timeout(15000),
+          timeoutMs: 60000,
         }
       );
       const data = await upstream.json().catch(() => ({}));
@@ -180,7 +180,7 @@ app.get(
           headers: {
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -220,6 +220,10 @@ app.patch(
       duration_minutes,
       visit_format,
       message,
+      first_name,
+      last_name,
+      phone,
+      email,
     } = req.body;
 
     if (
@@ -257,8 +261,12 @@ app.patch(
             duration_minutes: Number(duration_minutes),
             visit_format,
             message,
+            ...(first_name !== undefined ? { first_name } : {}),
+            ...(last_name !== undefined ? { last_name } : {}),
+            ...(phone !== undefined ? { phone } : {}),
+            ...(email !== undefined ? { email } : {}),
           }),
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -297,13 +305,132 @@ app.patch(
           headers: {
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
       return res.status(response.status).json(await response.json());
     } catch (error) {
       console.error("Staff cancellation failed:", error);
+      return res.status(502).json({
+        message: "DPS appointment service unavailable.",
+      });
+    }
+  }
+);
+
+app.patch(
+  "/api/staff/appointments/:id/confirm",
+  requireAuth,
+  requireStaff,
+  async (req, res) => {
+    const { id } = req.params;
+
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({ message: "Invalid appointment ID." });
+    }
+
+    if (!process.env.DPS_API_URL || !process.env.DPS_STAFF_API_KEY) {
+      return res.status(503).json({
+        message: "DPS connection is not configured.",
+      });
+    }
+
+    try {
+      const response = await dpsFetch(
+        `${process.env.DPS_API_URL}/api/appointments/${id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
+          },
+          body: JSON.stringify({ status: "confirmed" }),
+          timeoutMs: 60000,
+        }
+      );
+
+      return res.status(response.status).json(await response.json());
+    } catch (error) {
+      console.error("Staff confirm failed:", error);
+      return res.status(502).json({
+        message: "DPS appointment service unavailable.",
+      });
+    }
+  }
+);
+
+app.patch(
+  "/api/staff/appointments/:id/archive",
+  requireAuth,
+  requireStaff,
+  async (req, res) => {
+    const { id } = req.params;
+
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({ message: "Invalid appointment ID." });
+    }
+
+    if (!process.env.DPS_API_URL || !process.env.DPS_STAFF_API_KEY) {
+      return res.status(503).json({
+        message: "DPS connection is not configured.",
+      });
+    }
+
+    try {
+      const response = await dpsFetch(
+        `${process.env.DPS_API_URL}/api/appointments/${id}/archive`,
+        {
+          method: "PATCH",
+          headers: {
+            "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
+          },
+          timeoutMs: 60000,
+        }
+      );
+
+      return res.status(response.status).json(await response.json());
+    } catch (error) {
+      console.error("Staff archive failed:", error);
+      return res.status(502).json({
+        message: "DPS appointment service unavailable.",
+      });
+    }
+  }
+);
+
+app.delete(
+  "/api/staff/appointments/:id",
+  requireAuth,
+  requireStaff,
+  async (req, res) => {
+    const { id } = req.params;
+
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({ message: "Invalid appointment ID." });
+    }
+
+    if (!process.env.DPS_API_URL || !process.env.DPS_STAFF_API_KEY) {
+      return res.status(503).json({
+        message: "DPS connection is not configured.",
+      });
+    }
+
+    try {
+      const response = await dpsFetch(
+        `${process.env.DPS_API_URL}/api/appointments/${id}`,
+        {
+          method: "DELETE",
+          headers: {
+            "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
+          },
+          timeoutMs: 60000,
+        }
+      );
+
+      return res.status(response.status).json(await response.json());
+    } catch (error) {
+      console.error("Staff delete failed:", error);
       return res.status(502).json({
         message: "DPS appointment service unavailable.",
       });
@@ -335,7 +462,7 @@ app.get(
           headers: {
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -378,7 +505,7 @@ app.post(
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
           body: JSON.stringify(req.body),
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -410,7 +537,7 @@ app.get(
           headers: {
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -452,7 +579,7 @@ app.post(
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
           body: JSON.stringify(req.body),
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -487,7 +614,7 @@ app.patch(
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
           body: JSON.stringify(req.body),
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -529,7 +656,7 @@ app.patch(
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
           body: JSON.stringify(req.body),
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -571,7 +698,7 @@ app.patch(
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
           body: JSON.stringify(req.body),
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -613,7 +740,7 @@ app.patch(
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
           body: JSON.stringify(req.body),
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -655,7 +782,7 @@ app.delete(
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
           body: JSON.stringify(req.body),
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 
@@ -699,7 +826,7 @@ app.delete(
             "Content-Type": "application/json",
             "X-DPS-Staff-Key": process.env.DPS_STAFF_API_KEY,
           },
-          signal: AbortSignal.timeout(60000),
+          timeoutMs: 60000,
         }
       );
 

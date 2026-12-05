@@ -771,6 +771,35 @@ export default function Booking({ theme, onToggleTheme }) {
         }
     }
 
+    async function confirmTaxBooking(appointment) {
+        setConfirmingId(appointment.id);
+        setCancelMessage("");
+        setCancelError("");
+
+        try {
+            const response = await fetch(
+                `${CRM_API_URL}/api/staff/appointments/${appointment.id}/confirm`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        Authorization: `Bearer ${localStorage.getItem("token")}`,
+                    },
+                }
+            );
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.message || "Could not confirm appointment.");
+            }
+
+            setCancelMessage("Appointment confirmed successfully.");
+            setRefreshKey((current) => current + 1);
+        } catch (error) {
+            setCancelError(error.message);
+        } finally {
+            setConfirmingId(null);
+        }
+    }
+
     async function cancelBooking(appointment) {
         const name = `${appointment.first_name} ${appointment.last_name}`;
 
@@ -931,6 +960,17 @@ async function sendAccountLinkInvitation(appointment) {
                             onClick={() => confirmRealtyBooking(appointment)}
                         >
                             {confirmingId === appointment.id ? "Confirming..." : "Confirm Realty"}
+                        </button>
+                    )}
+
+                {!(appointment.bookingType === "realty" || REALTY_SERVICES.includes(appointment.service)) &&
+                    appointment.status !== "confirmed" && (
+                        <button
+                            type="button"
+                            disabled={confirmingId === appointment.id}
+                            onClick={() => confirmTaxBooking(appointment)}
+                        >
+                            {confirmingId === appointment.id ? "Confirming..." : "Confirm"}
                         </button>
                     )}
 

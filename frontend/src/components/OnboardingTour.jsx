@@ -45,7 +45,7 @@ const TOURS = {
     { selector: '[data-tour="campaigns-ai"]', title: "AI Generate Copy", text: "Click 'AI Generate Copy' to have AI draft a subject + body from your goal description. Choose audience and tone, then click 'Generate & Create Template'. The template auto-selects." },
     { selector: null, title: "Campaign Tips", text: "You can also type a message directly in the body field (overrides template). Use {{firstName}}/{{lastName}}/{{fullName}} placeholders. Preview shows how the message looks to a selected contact." },
     { selector: '[data-tour="campaigns-list"]', title: "Campaign List", text: "View all campaigns, their status, and recipient counts. Delete any campaign (including sent ones). Click a campaign to edit." },
-    { selector: null, title: "Note", text: "Campaigns can now be sent! Email campaigns send via Resend; SMS campaigns are logged in mock mode (Twilio not configured). Campaigns can be created, previewed, sent, and deleted." },
+    { selector: null, title: "Note", text: "Campaigns can be sent! Email campaigns send via Resend; SMS campaigns send via Twilio when configured (otherwise they're logged only). Campaigns can be created, previewed, sent, and deleted." },
     { selector: null, title: "Done! 🎉", text: "Campaigns help you reach multiple contacts at once. Use AI to generate copy quickly." },
   ],
   "/emails": [
@@ -57,7 +57,7 @@ const TOURS = {
   "/booking": [
     { selector: null, title: "Booking Calendar", text: "Manage all appointments here. Switch between Day, Week, and Month views using the buttons at the top." },
     { selector: '[data-tour="booking-calendar"]', title: "Calendar", text: "Days with appointments show colored chips (time + client name). Click a day to see appointments. Each preparer has their own color: Pierre=blue, Dalia=purple, Severe=green, Jean=orange, Ricot=pink. Real estate shows in teal (DPS Realty)." },
-    { selector: '[data-tour="booking-ai"]', title: "AI Schedule", text: "Type a request like 'Book Omar for 60-min tax prep next Tuesday afternoon' and AI fills in the form fields. Click 'Suggest & Apply' then 'Book Now' to create the appointment." },
+    { selector: '[data-tour="booking-ai"]', title: "AI Schedule", text: "Click 'AI Schedule', type a request like 'Book Omar for 60-min tax prep next Tuesday afternoon', and AI fills in the form fields. If it has enough details it books automatically; otherwise fill in the rest and click Book." },
     { selector: '[data-tour="booking-form"]', title: "Book Appointment", text: "Select service, preparer, date, time, and visit format. Fill in client details (name, phone, email). Click 'Book Your Appointment' to create. Real estate services are handled by DPS Realty." },
     { selector: null, title: "Done! 🎉", text: "Appointments sync with the DPS website. Clients can manage their appointments via the emailed 'Manage My Appointment' link." },
   ],

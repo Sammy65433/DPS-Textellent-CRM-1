@@ -13,15 +13,16 @@ function isRetryableStatus(status) {
 }
 
 export async function dpsFetch(url, options = {}) {
-  const { signal: _ignoredSignal, ...rest } = options;
+  const { signal: _ignoredSignal, timeoutMs, ...rest } = options;
   const method = String(rest.method || "GET").toUpperCase();
   const canRetry = method === "GET" || method === "HEAD";
   const attempts = canRetry ? MAX_GET_ATTEMPTS : 1;
+  const perAttemptTimeout = Number(timeoutMs) > 0 ? Number(timeoutMs) : DEFAULT_TIMEOUT_MS;
   let lastError;
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), perAttemptTimeout);
 
     try {
       const response = await fetch(url, { ...rest, signal: controller.signal });

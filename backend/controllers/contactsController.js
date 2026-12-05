@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Contact from "../models/Contact.js";
+import { dpsFetch } from "../services/dpsFetch.js";
 
 const DPS_CONTACT_SCOPE = "user123";
 
@@ -188,10 +189,19 @@ export async function importAppointmentContact(req, res) {
     const appointmentPath = appointmentType === "realty"
       ? "/api/realty-appointments"
       : "/api/appointments";
-    const response = await fetch(`${apiUrl}${appointmentPath}`, {
-      headers: { "X-DPS-Staff-Key": staffKey },
-      signal: AbortSignal.timeout(60000),
-    });
+    const response = await dpsFetch(
+      `${apiUrl}${appointmentPath}/${encodeURIComponent(appointmentId)}`,
+      {
+        headers: { "X-DPS-Staff-Key": staffKey },
+        timeoutMs: 30000,
+      }
+    );
+
+    if (response.status === 404) {
+      return res.status(404).json({
+        message: "Appointment not found.",
+      });
+    }
 
     if (!response.ok) {
       return res.status(502).json({
@@ -199,21 +209,11 @@ export async function importAppointmentContact(req, res) {
       });
     }
 
-    const appointments = await response.json();
+    const appointment = await response.json();
 
-    if (!Array.isArray(appointments)) {
+    if (!appointment || typeof appointment !== "object" || Array.isArray(appointment)) {
       return res.status(502).json({
         message: "Unexpected DPS response.",
-      });
-    }
-
-    const appointment = appointments.find(
-      (item) => String(item.id ?? item._id ?? "") === appointmentId
-    );
-
-    if (!appointment) {
-      return res.status(404).json({
-        message: "Appointment not found.",
       });
     }
 
