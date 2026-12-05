@@ -530,3 +530,251 @@
         width: 100%;
     }
 }
+
+
+/* ============================================================
+   LIGHT THEME — bold, bright, on-brand (DPS teal / purple / gold)
+   Hero keeps the rich brand gradient in both themes.
+   ============================================================ */
+[data-theme="light"] .dashboard-page-tight .page-title {
+    color: #0b3b36;
+}
+
+[data-theme="light"] .dashboard-page-tight .page-title::after {
+    background: linear-gradient(
+        90deg,
+        #f5d36c 0%,
+        #d9a92e 30%,
+        #6e4483 70%,
+        rgba(20, 109, 115, 0.25) 100%
+    );
+}
+
+/* Panels — bright white glass with a gold→purple→teal accent bar */
+[data-theme="light"] .dashboard-page-tight .crm-card {
+    position: relative;
+    background: linear-gradient(160deg, #ffffff 0%, #f6fbf9 100%) !important;
+    border: 1px solid rgba(20, 109, 115, 0.22) !important;
+    box-shadow:
+        0 14px 34px rgba(15, 92, 84, 0.1),
+        0 2px 8px rgba(110, 66, 168, 0.06) !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #f5d36c 0%, #8b5cf6 55%, #146d73 100%);
+    border-radius: 18px 18px 0 0;
+    z-index: 1;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card h2,
+[data-theme="light"] .dashboard-page-tight .crm-card h3,
+[data-theme="light"] .dashboard-page-tight .crm-card h4,
+[data-theme="light"] .dashboard-page-tight .crm-card h5,
+[data-theme="light"] .dashboard-page-tight .crm-card h6,
+[data-theme="light"] .dashboard-page-tight .crm-card .card-header-clean,
+[data-theme="light"] .dashboard-page-tight .crm-card .card-header-clean span,
+[data-theme="light"] .dashboard-page-tight .crm-card .fw-semibold {
+    color: #0b3b36;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card p,
+[data-theme="light"] .dashboard-page-tight .crm-card li,
+[data-theme="light"] .dashboard-page-tight .crm-card label,
+[data-theme="light"] .dashboard-page-tight .crm-card span,
+[data-theme="light"] .dashboard-page-tight .crm-card div,
+[data-theme="light"] .dashboard-page-tight .crm-card strong,
+[data-theme="light"] .dashboard-page-tight .crm-card td,
+[data-theme="light"] .dashboard-page-tight .crm-card th,
+[data-theme="light"] .dashboard-page-tight .crm-card em,
+[data-theme="light"] .dashboard-page-tight .crm-card b,
+[data-theme="light"] .dashboard-page-tight .crm-card dd,
+[data-theme="light"] .dashboard-page-tight .crm-card dt {
+    color: #3c4a46;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .text-muted,
+[data-theme="light"] .dashboard-page-tight .crm-card small {
+    color: #64748b !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .card-header-clean {
+    border-bottom: 1px solid rgba(20, 109, 115, 0.16) !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .week-booking-row {
+    background: rgba(20, 109, 115, 0.05);
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .list-group-item {
+    background: transparent;
+    color: #14342f;
+    border-color: rgba(20, 109, 115, 0.14);
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .list-group-item:hover {
+    background: rgba(20, 109, 115, 0.07);
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .list-group-item small {
+    color: #64748b;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .list-group::-webkit-scrollbar-track {
+    background: rgba(15, 92, 84, 0.06);
+}
+
+/* Stat values pop in deep teal */
+[data-theme="light"] .dashboard-page-tight .stats-card-link .dashboard-stat-value {
+    color: #0b3b36;
+}
+
+/* Buttons — gold primary stays; outlines go on-brand */
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-primary {
+    color: #0f5c54 !important;
+    border-color: rgba(15, 92, 84, 0.6) !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-primary:hover,
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-primary:focus {
+    background: rgba(20, 109, 115, 0.12) !important;
+    border-color: #146d73 !important;
+    color: #0f5c54 !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-secondary {
+    color: #6f42a8 !important;
+    border-color: rgba(111, 66, 168, 0.6) !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-secondary:hover,
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-secondary:focus {
+    background: rgba(111, 66, 168, 0.12) !important;
+    border-color: #6f42a8 !important;
+    color: #6f42a8 !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-danger {
+    color: #b91c1c !important;
+    border-color: rgba(185, 28, 28, 0.55) !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-danger:hover,
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-danger:focus {
+    background: rgba(185, 28, 28, 0.1) !important;
+    border-color: #b91c1c !important;
+    color: #b91c1c !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-dark {
+    color: #0f5c54 !important;
+    border-color: rgba(15, 92, 84, 0.6) !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-dark:hover,
+[data-theme="light"] .dashboard-page-tight .crm-card .btn-outline-dark:focus {
+    background: rgba(20, 109, 115, 0.12) !important;
+    border-color: #146d73 !important;
+    color: #0f5c54 !important;
+}
+
+/* Form controls */
+[data-theme="light"] .dashboard-page-tight .crm-card .form-select,
+[data-theme="light"] .dashboard-page-tight .crm-card .form-control {
+    background: #ffffff !important;
+    border: 1px solid rgba(20, 109, 115, 0.3) !important;
+    color: #14342f !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .form-select:focus,
+[data-theme="light"] .dashboard-page-tight .crm-card .form-control:focus {
+    background: #ffffff !important;
+    border-color: #146d73 !important;
+    color: #14342f !important;
+    box-shadow: 0 0 0 0.2rem rgba(20, 109, 115, 0.15) !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .form-select option,
+[data-theme="light"] .dashboard-page-tight .crm-card .form-control option {
+    background: #ffffff;
+    color: #14342f;
+}
+
+[data-theme="light"] .dashboard-page-tight .crm-card .form-check-label {
+    color: #3c4a46;
+}
+
+/* Alerts */
+[data-theme="light"] .dashboard-page-tight .alert {
+    background: rgba(245, 211, 108, 0.2) !important;
+    border: 1px solid rgba(217, 169, 46, 0.6) !important;
+    color: #5c4400 !important;
+}
+
+[data-theme="light"] .dashboard-page-tight .alert .alert-link {
+    color: #6f42a8 !important;
+}
+
+/* Charts */
+[data-theme="light"] .dashboard-page-tight .recharts-cartesian-axis-tick text,
+[data-theme="light"] .dashboard-page-tight .recharts-legend-item-text {
+    fill: #475569;
+}
+
+/* ============================================================
+   DARK THEME fixes — stat cards were hardcoded light pastels
+   ============================================================ */
+[data-theme="dark"] .stat-card-contacts {
+    background: linear-gradient(180deg, rgba(37, 99, 235, 0.22), rgba(37, 99, 235, 0.1)) !important;
+    border-left-color: #3b82f6 !important;
+}
+
+[data-theme="dark"] .stat-card-messages {
+    background: linear-gradient(180deg, rgba(22, 163, 74, 0.22), rgba(22, 163, 74, 0.1)) !important;
+    border-left-color: #22c55e !important;
+}
+
+[data-theme="dark"] .stat-card-templates {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.1)) !important;
+    border-left-color: #f59e0b !important;
+}
+
+[data-theme="dark"] .stat-card-campaigns {
+    background: linear-gradient(180deg, rgba(239, 68, 68, 0.22), rgba(239, 68, 68, 0.1)) !important;
+    border-left-color: #f87171 !important;
+}
+
+[data-theme="dark"] .stat-card-emails {
+    background: linear-gradient(180deg, rgba(6, 182, 212, 0.22), rgba(6, 182, 212, 0.1)) !important;
+    border-left-color: #22d3ee !important;
+}
+
+[data-theme="dark"] .stat-icon-contacts {
+    background: rgba(59, 130, 246, 0.25);
+    color: #93c5fd;
+}
+
+[data-theme="dark"] .stat-icon-messages {
+    background: rgba(34, 197, 94, 0.25);
+    color: #86efac;
+}
+
+[data-theme="dark"] .stat-icon-templates {
+    background: rgba(245, 158, 11, 0.25);
+    color: #fcd34d;
+}
+
+[data-theme="dark"] .stat-icon-campaigns {
+    background: rgba(248, 113, 113, 0.25);
+    color: #fca5a5;
+}
+
+[data-theme="dark"] .stat-icon-emails {
+    background: rgba(34, 211, 238, 0.25);
+    color: #67e8f9;
+}
