@@ -13,4 +13,8 @@ const enrollmentSchema = new mongoose.Schema(
 
 enrollmentSchema.index({ dripId: 1, contactId: 1 }, { unique: true });
 
+// Scheduler hot path: find due active enrollments every minute.
+enrollmentSchema.index({ status: 1, nextSendAt: 1 });
+enrollmentSchema.index({ contactId: 1 });
+
 export default mongoose.model("DripEnrollment", enrollmentSchema);

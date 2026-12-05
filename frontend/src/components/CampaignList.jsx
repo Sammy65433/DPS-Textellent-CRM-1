@@ -34,7 +34,11 @@ function CampaignList({
                                                     ? "success"
                                                     : campaign.status === "scheduled"
                                                         ? "warning"
-                                                        : "secondary"
+                                                        : campaign.status === "sending"
+                                                            ? "info"
+                                                            : campaign.status === "failed"
+                                                                ? "danger"
+                                                                : "secondary"
                                             }
                                         >
                                             {campaign.status}
@@ -84,10 +88,14 @@ function CampaignList({
                                         size="sm"
                                         variant="dark"
                                         onClick={() => onSendCampaign(campaign._id)}
-                                        disabled={campaign.status === "sent"}
+                                        disabled={campaign.status === "sent" || campaign.status === "sending"}
                                     >
                                         <FaPaperPlane className="me-1" />
-                                        {campaign.status === "sent" ? "Sent" : "Send"}
+                                        {campaign.status === "sent"
+                                            ? "Sent"
+                                            : campaign.status === "sending"
+                                                ? "Sending…"
+                                                : "Send"}
                                     </Button>
 
                                     <Button

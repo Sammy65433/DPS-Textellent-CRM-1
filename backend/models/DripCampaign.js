@@ -18,4 +18,6 @@ const dripSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+dripSchema.index({ userId: 1, createdAt: -1 });
+
 export default mongoose.model("DripCampaign", dripSchema);

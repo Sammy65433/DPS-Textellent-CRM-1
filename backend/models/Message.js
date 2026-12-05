@@ -42,4 +42,7 @@ const messageSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+messageSchema.index({ userId: 1, contactId: 1, createdAt: -1 });
+messageSchema.index({ userId: 1, createdAt: -1 });
+
 export default mongoose.model("Message", messageSchema);

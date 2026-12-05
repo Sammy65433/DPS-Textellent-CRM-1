@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { sendSms } from "../services/twilioService.js";
+import { logAudit } from "../services/auditLog.js";
 import Message from "../models/Message.js";
 import Contact from "../models/Contact.js";
 import Template from "../models/Template.js";
@@ -59,7 +60,16 @@ export async function sendMessage(req, res) {
       return res.status(400).json({ error: "Contact has no phone number." });
     }
 
-    const twilioMessage = await sendSms(contact.phone, finalBody);
+    let twilioMessage;
+    try {
+      twilioMessage = await sendSms(contact.phone, finalBody);
+    } catch (smsError) {
+      console.error("Twilio send failed:", smsError?.message || smsError);
+      return res.status(502).json({
+        error:
+          "SMS provider error — the message was not sent. Check the Twilio account status and credentials.",
+      });
+    }
 
     const savedMessage = await Message.create({
       userId: DPS_SCOPE,
@@ -70,6 +80,15 @@ export async function sendMessage(req, res) {
       direction: "outbound",
       status: twilioMessage.status || "sent",
       twilioSid: twilioMessage.sid,
+    });
+
+    logAudit({
+      staffUserId: req.user?._id,
+      staffEmail: req.user?.email,
+      action: "sms.send",
+      targetType: "contact",
+      targetId: contactId,
+      details: `to ${contact.phone}`,
     });
 
     return res.json({

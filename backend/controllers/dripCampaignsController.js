@@ -4,8 +4,11 @@ import DripEnrollment from "../models/DripEnrollment.js";
 import Contact from "../models/Contact.js";
 import Template from "../models/Template.js";
 import { Resend } from "resend";
+import { logAudit } from "../services/auditLog.js";
 
 const DPS_SCOPE = "user123";
+const SEND_GAP_MS = 150;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function getDripCampaigns(_req, res) {
   try {
@@ -138,7 +141,6 @@ export async function processDripEnrollments() {
       if (step.templateId) {
         const tpl = await Template.findById(step.templateId);
         if (tpl) {
-          subject = subject || tpl.name;
           body = body || tpl.body;
         }
       }
@@ -152,10 +154,18 @@ export async function processDripEnrollments() {
         try {
           const resend = new Resend(process.env.RESEND_API_KEY);
           await resend.emails.send({
-            from: "campaigns@dpstaxpro.com",
+            from: "DPS CRM <appointments@dpstaxpro.com>",
             to: contact.email,
-            subject: subject || "DPS Update",
+            subject: subject || "A message from DPS Professional Tax Services",
             html: body.replace(/\n/g, "<br/>"),
+          });
+          await sleep(SEND_GAP_MS);
+          logAudit({
+            staffEmail: "scheduler",
+            action: "drip.send",
+            targetType: "contact",
+            targetId: contact._id,
+            details: `"${drip.name}" step ${enr.currentStep + 1} to ${contact.email}`,
           });
         } catch (e) {
           console.error("Drip email failed:", e);

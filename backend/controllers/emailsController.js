@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import Contact from "../models/Contact.js";
 import Template from "../models/Template.js";
 import EmailMessage from "../models/EmailMessage.js";
+import { logAudit } from "../services/auditLog.js";
 
 const DPS_SCOPE = "user123";
 
@@ -124,6 +125,15 @@ export async function sendEmailMessage(req, res) {
       body: emailBody,
       status: "sent",
       resendId: result.data?.id || null,
+    });
+
+    logAudit({
+      staffUserId: req.user?._id,
+      staffEmail: req.user?.email,
+      action: "email.send",
+      targetType: "contact",
+      targetId: contact?._id || contactId || undefined,
+      details: `to ${recipient}`,
     });
 
     return res.status(200).json({

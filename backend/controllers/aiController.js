@@ -1,4 +1,50 @@
+import mongoose from "mongoose";
 import { cached, makeKey, getStats } from "../services/llmCache.js";
+import Contact from "../models/Contact.js";
+import { dpsFetch } from "../services/dpsFetch.js";
+
+const DPS_SCOPE = "user123";
+
+// Pull the client's recent DPS appointments (tax + realty) for AI briefs.
+// Returns a short formatted block or "" when unavailable — never throws.
+async function fetchContactAppointments(contact) {
+  const email = String(contact?.email || "").trim().toLowerCase();
+  const dpsUrl = process.env.DPS_API_URL?.replace(/\/$/, "");
+  const staffKey = process.env.DPS_STAFF_API_KEY;
+  if (!email || !dpsUrl || !staffKey) return "";
+
+  try {
+    const [taxRes, realtyRes] = await Promise.all([
+      dpsFetch(`${dpsUrl}/api/appointments`, {
+        headers: { "X-DPS-Staff-Key": staffKey },
+        timeoutMs: 20000,
+      }),
+      dpsFetch(`${dpsUrl}/api/realty-appointments`, {
+        headers: { "X-DPS-Staff-Key": staffKey },
+        timeoutMs: 20000,
+      }).catch(() => null),
+    ]);
+
+    const tax = taxRes.ok ? await taxRes.json().catch(() => []) : [];
+    const realty = realtyRes?.ok ? await realtyRes.json().catch(() => []) : [];
+    const all = [...(Array.isArray(tax) ? tax : []), ...(Array.isArray(realty) ? realty : [])];
+
+    const mine = all
+      .filter((a) => String(a.email || "").trim().toLowerCase() === email)
+      .sort((a, b) => String(b.appointment_date || "").localeCompare(String(a.appointment_date || "")))
+      .slice(0, 5);
+
+    if (!mine.length) return "";
+    return mine
+      .map((a) =>
+        `- ${a.appointment_date || "?"} ${a.appointment_time || ""} · ${a.service || "appointment"} · ${a.status || "scheduled"}${a.tax_preparer ? ` · ${a.tax_preparer}` : ""}`
+      )
+      .join("\n");
+  } catch (error) {
+    console.error("Appointment lookup for AI brief failed:", error.message);
+    return "";
+  }
+}
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models";
@@ -83,19 +129,33 @@ export function parseLlmJson(text) {
   return null;
 }
 
-async function groqGenerate(prompt, maxTokens = 500, temperature = 0.7) {
+// Reorder the Groq model list for the task tier. "fast" prefers small/instant
+// models for quick drafts; "smart" prefers the largest models for summaries
+// and analysis. Falls back to the original priority order within each group.
+function orderModelsForTier(models, tier) {
+  const fastPattern = /8b|instant|mini|flash|20b|scout|small|eos/i;
+  const smartPattern = /70b|120b|32b|27b|maverick|r1|large|qwen/i;
+  const score = (id) => {
+    if (tier === "fast") return fastPattern.test(id) ? 0 : 1;
+    if (tier === "smart") return smartPattern.test(id) ? 0 : 1;
+    return 0;
+  };
+  return [...models].sort((a, b) => score(a) - score(b));
+}
+
+async function groqGenerate(prompt, maxTokens = 500, temperature = 0.7, tier = "smart") {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error("GROQ_API_KEY not set");
 
   // Serve identical requests from memory + coalesce concurrent duplicates.
-  // Key includes maxTokens/temperature so different settings don't collide.
-  const key = makeKey(prompt, maxTokens, temperature, apiKey.slice(0, 8));
-  return cached(key, () => groqGenerateUncached(prompt, maxTokens, temperature, apiKey));
+  // Key includes maxTokens/temperature/tier so different settings don't collide.
+  const key = makeKey(prompt, maxTokens, temperature, `${apiKey.slice(0, 8)}|${tier}`);
+  return cached(key, () => groqGenerateUncached(prompt, maxTokens, temperature, apiKey, tier));
 }
 
-async function groqGenerateUncached(prompt, maxTokens, temperature, apiKey) {
+async function groqGenerateUncached(prompt, maxTokens, temperature, apiKey, tier = "smart") {
   // Fetch available models dynamically (cached by groqGenerate wrapper below)
-  let models = await getAvailableModelsCached(apiKey);
+  let models = orderModelsForTier(await getAvailableModelsCached(apiKey), tier);
   if (models.length === 0) {
     models = ["llama-3.3-70b-versatile"];
   }
@@ -140,8 +200,6 @@ async function groqGenerateUncached(prompt, maxTokens, temperature, apiKey) {
   }
   return "I'm currently experiencing high demand. Please try again in a few moments.";
 }
-
-const DPS_SCOPE = "user123";
 
 const CRM_SYSTEM_PROMPT = `You are DPS CRM Assistant, a helpful AI guide for the DPS Professional Tax Services CRM. You help staff members navigate the app and answer questions about how to use it.
 
@@ -230,7 +288,7 @@ export async function chatWithAssistant(req, res) {
 }
 
 export async function generateContactSummary(req, res) {
-  const { contact, messages = [], emails = [] } = req.body ?? {};
+  const { contact, messages = [], emails = [], contactId, appointments } = req.body ?? {};
 
   if (!contact) {
     return res.status(400).json({ error: "Contact data is required." });
@@ -243,6 +301,23 @@ export async function generateContactSummary(req, res) {
   try {
     const recentMsgs = messages.slice(0, 5).map((m) => `${m.direction}: ${m.body}`).join("\n");
     const recentEmails = emails.slice(0, 5).map((e) => `Subject: ${e.subject}`).join("\n");
+
+    // Enrich with booking history: use provided appointments, else look them
+    // up from DPS by the contact's email (or contactId → Contact record).
+    let apptBlock = "";
+    if (Array.isArray(appointments) && appointments.length) {
+      apptBlock = appointments
+        .slice(0, 5)
+        .map((a) => `- ${a.appointment_date || "?"} ${a.appointment_time || ""} · ${a.service || "appointment"} · ${a.status || "scheduled"}`)
+        .join("\n");
+    } else {
+      let lookupContact = contact;
+      if (contactId && mongoose.isValidObjectId(contactId)) {
+        const dbContact = await Contact.findOne({ _id: contactId, userId: DPS_SCOPE }).lean();
+        if (dbContact) lookupContact = { ...contact, email: contact.email || dbContact.email };
+      }
+      apptBlock = await fetchContactAppointments(lookupContact);
+    }
 
     const prompt = `You are a CRM assistant. Summarize this contact in 2-3 sentences for a staff member preparing to reach out. Be concise and helpful.
 
@@ -259,7 +334,10 @@ ${recentMsgs || "none"}
 Recent emails:
 ${recentEmails || "none"}
 
-Provide a brief, professional summary highlighting key facts and any suggested follow-up actions.`;
+Recent appointments:
+${apptBlock || "none on file"}
+
+Provide a brief, professional summary highlighting key facts, appointment history, and any suggested follow-up actions.`;
 
     const text = await groqGenerate(prompt, 200, 0.5);
     return res.json({ summary: text || "No summary available." });
@@ -296,7 +374,7 @@ Company info (use when relevant): DPS Professional Tax Services, Trusted tax and
 
 Do not include any explanation or markdown. Just the JSON.`;
 
-    const text = await groqGenerate(prompt, 300, 0.8);
+    const text = await groqGenerate(prompt, 300, 0.8, "fast");
     const parsed = parseLlmJson(text);
     if (parsed && typeof parsed === "object") {
       return res.json({ subject: parsed.subject, body: parsed.body });
@@ -344,7 +422,7 @@ Return ONLY a JSON object: { "matchedIds": ["id1", "id2", ...], "explanation": "
 If no contacts match, return { "matchedIds": [], "explanation": "No matching contacts found." }
 Do not include markdown or explanation outside the JSON.`;
 
-    const text = await groqGenerate(prompt, 500, 0.2);
+    const text = await groqGenerate(prompt, 500, 0.2, "fast");
     try {
       const parsed = parseLlmJson(text);
       return res.json({
@@ -449,7 +527,7 @@ Parse the request and return ONLY a JSON object:
 
 If a field can't be determined, use null. Do not include markdown or explanation.`;
 
-    const text = await groqGenerate(prompt, 300, 0.3);
+    const text = await groqGenerate(prompt, 300, 0.3, "fast");
     const parsed = parseLlmJson(text);
     if (parsed && typeof parsed === "object") {
       return res.json({ suggestion: parsed });
@@ -484,7 +562,7 @@ ${recentMsgs || "No messages yet."}
 Return ONLY a JSON array of 3 strings (the suggested replies). No markdown, just JSON.
 Example: ["Thanks for reaching out! We'll get back to you shortly.", "Your documents have been received. We'll review them by Friday.", "Let's schedule a follow-up call. What time works for you?"]`;
 
-    const text = await groqGenerate(prompt, 300, 0.7);
+    const text = await groqGenerate(prompt, 300, 0.7, "fast");
     const parsed = parseLlmJson(text);
     if (Array.isArray(parsed)) {
       return res.json({ suggestions: parsed });
@@ -530,7 +608,7 @@ Return ONLY a JSON array of suggested tags (3-6 tags max). Use short, descriptiv
 Example: ["new-client", "1099-filer", "needs-follow-up", "real-estate"]
 No markdown, just JSON array.`;
 
-    const text = await groqGenerate(prompt, 150, 0.5);
+    const text = await groqGenerate(prompt, 150, 0.5, "fast");
     const parsed = parseLlmJson(text);
     return res.json({ tags: Array.isArray(parsed) ? parsed : [] });
   } catch (error) {

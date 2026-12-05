@@ -95,7 +95,11 @@ function CampaignsPage({
             ? "success"
             : editForm.status === "scheduled"
                 ? "warning"
-                : "secondary";
+                : editForm.status === "sending"
+                    ? "info"
+                    : editForm.status === "failed"
+                        ? "danger"
+                        : "secondary";
 
     const typeVariant =
         editForm.type === "sms"
@@ -254,6 +258,10 @@ function CampaignsPage({
                                     <option value="draft">Draft</option>
                                     <option value="scheduled">Scheduled</option>
                                     <option value="sent">Sent</option>
+                                    <option value="failed">Failed</option>
+                                    <option value="sending" disabled>
+                                        Sending…
+                                    </option>
                                 </Form.Select>
                             </Col>
 

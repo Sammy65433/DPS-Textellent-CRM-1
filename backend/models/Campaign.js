@@ -39,7 +39,7 @@ const campaignSchema = new mongoose.Schema(
         ],
         status: {
             type: String,
-            enum: ["draft", "scheduled", "sent"],
+            enum: ["draft", "scheduled", "sending", "sent", "failed"],
             default: "draft",
         },
         scheduledAt: {
@@ -53,5 +53,7 @@ const campaignSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+campaignSchema.index({ userId: 1, status: 1, scheduledAt: 1 });
 
 export default mongoose.model("Campaign", campaignSchema);

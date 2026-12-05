@@ -47,4 +47,7 @@ contactSchema.index(
   }
 );
 
+contactSchema.index({ userId: 1, createdAt: -1 });
+contactSchema.index({ userId: 1, email: 1 });
+
 export default mongoose.model("Contact", contactSchema);

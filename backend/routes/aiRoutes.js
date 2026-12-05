@@ -12,6 +12,7 @@ import {
   meetingPrepBrief,
   revenueInsights,
 } from "../controllers/aiController.js";
+import { documentQA } from "../controllers/documentQAController.js";
 import { getStats, clearCache } from "../services/llmCache.js";
 
 const router = express.Router();
@@ -28,6 +29,7 @@ router.post("/smart-replies", smartReplySuggestions);
 router.post("/auto-tag", autoTagContact);
 router.post("/meeting-prep", meetingPrepBrief);
 router.post("/insights", revenueInsights);
+router.post("/document-qa", documentQA);
 
 // LLM cache observability: hits/misses/coalesced + manual clear.
 router.get("/cache-stats", (_req, res) => {

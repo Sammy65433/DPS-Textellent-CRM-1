@@ -38,4 +38,7 @@ const emailMessageSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+emailMessageSchema.index({ userId: 1, contactId: 1, createdAt: -1 });
+emailMessageSchema.index({ userId: 1, createdAt: -1 });
+
 export default mongoose.model("EmailMessage", emailMessageSchema);
