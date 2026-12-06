@@ -144,7 +144,11 @@ function AppLayout({ children, theme, onToggleTheme }) {
               <div className="crm-sidebar__user-info">
                 <div className="crm-sidebar__user-name">{userName || "User"}</div>
                 <div className="crm-sidebar__user-role">
-                  {role === "admin" ? "Admin" : "Staff"}
+                  {role === "admin"
+                    ? "Admin"
+                    : role === "secretary"
+                      ? "Secretary"
+                      : "Staff"}
                 </div>
               </div>
             </div>

@@ -23,6 +23,10 @@ export async function inviteStaff(req, res) {
     return res.status(409).json({ message: "Account already exists." });
   }
 
+  const role = ["staff", "secretary", "admin"].includes(req.body?.role)
+    ? req.body.role
+    : "staff";
+
   const token = crypto.randomBytes(32).toString("hex");
   const hash = crypto.createHash("sha256").update(token).digest("hex");
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -33,7 +37,7 @@ export async function inviteStaff(req, res) {
       firstName,
       lastName,
       email,
-      role: "staff",
+      role,
       active: false,
       password: crypto.randomBytes(32).toString("hex"),
       setupTokenHash: hash,

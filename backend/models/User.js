@@ -13,7 +13,7 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
     },
     password: { type: String, required: true },
-    role: { type: String, enum: ["staff", "admin"] },
+    role: { type: String, enum: ["staff", "admin", "secretary"] },
     active: { type: Boolean, default: false },
     setupTokenHash: { type: String, select: false },
     setupTokenExpiresAt: { type: Date, select: false },

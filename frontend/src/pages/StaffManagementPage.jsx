@@ -6,6 +6,7 @@ export default function StaffManagementPage({ theme, onToggleTheme }) {
     firstName: "",
     lastName: "",
     email: "",
+    role: "staff",
   });
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -86,7 +87,7 @@ export default function StaffManagementPage({ theme, onToggleTheme }) {
       if (!response.ok) throw new Error(data.message || "Invitation failed.");
 
       setMessage(data.message);
-      setForm({ firstName: "", lastName: "", email: "" });
+      setForm({ firstName: "", lastName: "", email: "", role: "staff" });
       loadStaff();
     } catch (error) {
       setMessage(error.message);
@@ -170,6 +171,23 @@ export default function StaffManagementPage({ theme, onToggleTheme }) {
                   />
                 </label>
               ))}
+              <label>
+                Role
+                <select
+                  className="form-select"
+                  value={form.role}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      role: event.target.value,
+                    }))
+                  }
+                >
+                  <option value="staff">Staff (sees own appointments)</option>
+                  <option value="secretary">Secretary (sees all appointments)</option>
+                  <option value="admin">Admin (full access)</option>
+                </select>
+              </label>
               <button className="btn btn-primary" disabled={saving}>
                 {saving ? "Sending..." : "Invite Staff"}
               </button>
