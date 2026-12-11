@@ -16,6 +16,7 @@ export function validateTwilioSignature(req, res, next) {
   }
 
   const url =
+    req.twilioWebhookUrl ||
     process.env.TWILIO_WEBHOOK_URL ||
     `${req.protocol}://${req.get("host")}${req.originalUrl}`;
 

@@ -17,6 +17,7 @@ import aiRoutes from "./routes/aiRoutes.js";
 import emailRoutes from "./routes/emails.js";
 import authRoutes from "./routes/authRoutes.js";
 import internalContactLinkRoutes from "./routes/internalContactLinkRoutes.js";
+import twilioVoiceRoutes from "./routes/twilioVoice.js";
 
 import { connectDB } from "./config/db.js";
 import AuditLog from "./models/AuditLog.js";
@@ -121,6 +122,7 @@ app.post(
   }
 );
 app.use("/api/messages", messageRoutes);
+app.use("/api/twilio", twilioVoiceRoutes);
 app.use("/api/contacts", contactRoutes);
 app.use("/api/contact-lists", contactListRoutes);
 app.use("/api/media", mediaRoutes);
