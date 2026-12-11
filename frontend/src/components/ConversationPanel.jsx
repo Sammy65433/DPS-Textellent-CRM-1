@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Card, Badge, Spinner, Form, Button } from "react-bootstrap";
 import { FaPaperPlane, FaTrash, FaMagic, FaImage } from "react-icons/fa";
-import { getSmartReplies, fetchMedia } from "../api/api";
+import { getSmartReplies, fetchMedia, polishMessage } from "../api/api";
 
 const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const MAX_ATTACHMENTS = 5;
@@ -28,6 +28,7 @@ function ConversationPanel({
 }) {
     const [smartReplies, setSmartReplies] = useState([]);
     const [loadingReplies, setLoadingReplies] = useState(false);
+    const [polishing, setPolishing] = useState(false);
     const [sentMsg, setSentMsg] = useState("");
     const [mediaItems, setMediaItems] = useState([]);
 
@@ -50,6 +51,28 @@ function ConversationPanel({
             setSmartReplies([]);
         } finally {
             setLoadingReplies(false);
+        }
+    }
+
+    async function handlePolish() {
+        const text = (messageForm.body || "").trim();
+        if (!text || polishing) return;
+        setPolishing(true);
+        try {
+            const result = await polishMessage({
+                text,
+                channel: "sms",
+                contactName: selectedContact
+                    ? `${selectedContact.firstName || ""} ${selectedContact.lastName || ""}`.trim()
+                    : "",
+            });
+            if (result?.text) {
+                setMessageForm((prev) => ({ ...prev, body: result.text }));
+            }
+        } catch {
+            // polish is best-effort — leave the draft untouched on failure
+        } finally {
+            setPolishing(false);
         }
     }
 
@@ -154,6 +177,16 @@ function ConversationPanel({
                             onClick={loadSmartReplies}
                         >
                             {loadingReplies ? "Generating..." : "✨ Suggest Replies"}
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="outline-secondary"
+                            className="ms-1"
+                            disabled={polishing || !(messageForm.body || "").trim()}
+                            onClick={handlePolish}
+                            title="AI-rewrite your draft for clarity and tone"
+                        >
+                            {polishing ? "Polishing..." : "✨ Polish"}
                         </Button>
                         {smartReplies.length > 0 && (
                             <div className="d-flex flex-wrap gap-1 mt-2">

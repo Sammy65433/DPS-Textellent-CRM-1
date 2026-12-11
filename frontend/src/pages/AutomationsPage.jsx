@@ -243,6 +243,15 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
                                                 <Form.Control as="textarea" rows={3} value={wb?.emailMessage || ""} onChange={(e) => save("win_back", { emailMessage: e.target.value })} placeholder="Hi {{firstName}}, it's been a while since your last visit…" />
                                             </Form.Group>
                                         </Col>
+                                        <Col md={12}>
+                                            <Form.Check
+                                                type="checkbox"
+                                                id="wb-ai-personalize"
+                                                label="AI-personalize each message (Groq writes a unique message per client using their visit history — capped at 30 clients/day)"
+                                                checked={!!wb?.aiPersonalize}
+                                                onChange={(e) => save("win_back", { aiPersonalize: e.target.checked })}
+                                            />
+                                        </Col>
                                     </Row>
                                     {saving === "win_back" && <span className="small text-muted">Saving...</span>}
                                 </Card.Body>

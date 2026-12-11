@@ -143,7 +143,7 @@ function orderModelsForTier(models, tier) {
   return [...models].sort((a, b) => score(a) - score(b));
 }
 
-async function groqGenerate(prompt, maxTokens = 500, temperature = 0.7, tier = "smart") {
+export async function groqGenerate(prompt, maxTokens = 500, temperature = 0.7, tier = "smart") {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error("GROQ_API_KEY not set");
 
@@ -204,54 +204,42 @@ async function groqGenerateUncached(prompt, maxTokens, temperature, apiKey, tier
 const CRM_SYSTEM_PROMPT = `You are DPS CRM Assistant, a helpful AI guide for the DPS Professional Tax Services CRM. You help staff members navigate the app and answer questions about how to use it.
 
 The CRM has these pages (accessible from the sidebar):
-- Dashboard: Overview of contacts, templates, messages, campaigns, and emails. Shows today's appointments, this week's bookings, recent messages/emails, and front-page booking messages from the website. Has quick actions and AI follow-up suggestions.
-- Contacts: Manage client contacts. Add/edit/delete contacts. Send SMS messages and emails. View conversation history. Upload and download documents (if client account is linked). Send account-link invitations. AI search available.
-- Templates: Create/manage message and email templates with {{firstName}}, {{lastName}}, {{fullName}}, {{companyName}}, {{companyPhone}}, {{companyEmail}}, {{companyAddress}}, {{companyWebsite}} placeholders. Templates can be edited after creation.
-- Campaigns: Create and send campaigns to selected contacts. Email-only or SMS. Can schedule campaigns. AI copy generator available. Campaign message body can be edited directly.
-- Emails: View and send emails to contacts. Can use templates. AI Generate Email and Suggest Replies available.
-- Media Library: Upload and manage media files (images, PDFs) for use in campaigns/emails. Accessible from the sidebar (Media).
-- Drip Campaigns: Create timed email sequences (drips) with multiple steps. Each step has a delay (days), subject, and body. Use {{firstName}}, {{lastName}}, {{fullName}}, {{companyName}}, etc. placeholders. Enroll contacts with email addresses. The scheduler sends emails automatically in the background every minute based on each step's delay. AI Generate per step (type a goal, AI drafts subject+body) and a template selector per step. Steps: delay 0 = send immediately on enrollment; then 3-7 days for follow-ups. Accessible from sidebar (Drip Campaigns).
-- Contacts: Now supports CSV import (Import CSV button), contact lists (filter by list), and custom fields on each contact. AI summary can be saved to notes.
+- Dashboard: Overview of contacts, templates, messages, campaigns, and emails. Shows today's appointments, this week's bookings, recent messages/emails, front-page booking messages from the website, and quick actions.
+- Contacts: Manage client contacts. Add/edit/delete contacts, CSV import, contact lists, custom fields, AI search/summary/tags. Select a contact to see their details, documents, conversation, and quick actions. Filter by status including "No visit (1yr+)" which lists clients with no appointment in over a year.
+- Messages: SMS conversations. Send texts with optional photo attachments (MMS) picked from the Media Library — up to 5 images per message. Recent Messages card shows latest texts across all contacts.
+- Templates: Reusable message/email templates with {{firstName}}, {{lastName}}, {{fullName}}, {{companyName}}, {{companyPhone}}, {{companyEmail}}, {{companyAddress}}, {{companyWebsite}} placeholders.
+- Emails: Send individual emails, view email threads. Recent Emails card shows latest emails.
+- Payments: Record client payments (Venmo @DPSTax, Cash App $DPSTAX1811, Zelle 862-766-1725, Apple Pay 862-766-1725, or other). Each payment can send the client a receipt by email, SMS, or both. Payment history is listed on the page.
+- Media Library (sidebar, under ACCELERATE): Upload images/PDFs (max 12MB; photos over ~1.5MB auto-resize to 2048px for MMS/email). Click a file to View it full-size, set it as the app Wallpaper, Download it, or Delete it. Files can be attached to text messages and referenced in emails/campaigns.
+- Text Blasts (Campaigns): Bulk SMS/email campaigns to selected contacts, optional scheduling, AI copy generator.
+- Drip Campaigns: Timed email sequences with multiple steps (delay in days, subject, body). Steps can be viewed/edited after creation, paused/resumed, and contacts enrolled. AI Generate per step + template selector.
+- Automations: Four automation cards, each saving instantly:
+  - Out-of-Office: replies to inbound texts during a date range.
+  - After-Hours: replies to inbound texts outside business hours (overnight windows supported).
+  - Birthday Greeting: daily scheduler; toggle off = default email, on = chosen channels/messages/send time (SMS and/or email).
+  - Win-Back: emails/texts clients who haven't booked an appointment within N days (default 365), once per day at the chosen send time.
+  All support SMS, Email, or Both channels and {{firstName}}/{{fullName}} placeholders. SMS requires the Twilio number and is off in mock mode.
+- Booking: Full calendar (day/week/month), create/edit/cancel appointments, AI Schedule, realty appointments in teal.
 - Analytics: Booking trends, contact growth, outreach activity, AI Revenue Insights.
-- Messages: View SMS conversation history. Send individual SMS messages.
-- Analytics: Booking counts, contact stats, outreach trends.
-- Booking: Full calendar view (day/week/month). Create, edit, and cancel appointments. Color-coded by preparer (Pierre=blue, Dalia=purple, Severe=green, Jean=orange, Ricot=pink). Real estate appointments show in teal (DPS Realty). AI scheduling available.
-- Staff Management (admin only): Invite staff (email + one-time setup link, 24h expiry), deactivate/reactivate accounts.
-- Media Library: Upload/manage media files (images, PDFs, max 5MB). Reference by URL in campaigns/emails.
-- Drip Campaigns: Multi-step timed email sequences. Enroll contacts; emails send automatically in background.
-- Automations: Configure Out-of-Office, After-Hours, and Birthday auto-responders (SMS and/or Email).
-- Settings: Account and app settings.
-- Help: Guides for every CRM feature.
+- Staff Management (admin only): Invite staff (email + one-time setup link, 24h expiry), deactivate/reactivate.
+- Settings: Theme toggle info and Seasonal Backdrop picker (Default, Christmas x2, Valentine's, Memorial Day, July 4th, Halloween, Winter, Spring, Summer, Autumn, Custom photo). Custom photo uses any image from the Media Library via its Wallpaper button. Saved per device.
+- Help: Guides for every CRM feature plus an AI Q&A box.
 
 Key features:
-- Staff invite: Admin goes to Staff Management, enters name + email, sends invitation. Staff receives email with setup link, sets password, account becomes active.
-- Client account linking: Staff clicks "Connect client account" on a contact (by email match) OR sends an invitation email. Client signs up on DPS site, confirms email, then connects via invitation link.
-- Document upload: Clients upload docs on DPS site portal. Staff downloads from contact's Documents tab.
-- Front-page booking messages: Messages from website booking forms appear on dashboard. Staff can delete them (with confirmation + audit log).
-- Birthday emails: Automatic daily birthday greetings sent at 9 AM ET. Staff can trigger manually via POST /api/birthdays/run.
-- Mock SMS mode: When MOCK_SMS=true, SMS are logged but not actually sent (for testing).
-- CSV import: Bulk-import contacts from a CSV file (must include 'phone' column). Duplicates by phone skipped.
-- Contact lists: Group contacts into named lists; filter contacts by list.
-- Custom fields: Add arbitrary key/value fields to any contact (e.g., Date of Birth).
-- Save AI Summary to Notes: After generating an AI summary, click 'Save to Notes' to persist it.
-- Drip campaigns: Multi-step timed email sequences. Create steps with delays, subjects, bodies. Enroll contacts. Scheduler runs every minute. AI generate per step + template selector. Load sample drip available.
-- Automations: Out-of-Office (date range + SMS/Email messages), After-Hours (time window + SMS/Email), Birthday (daily at 9 AM ET). Each supports SMS only, Email only, or Both channels.
-- Media library: Upload images/PDFs, view grid, delete, reference by URL.
-- Templates editable: Edit template name/body after creation.
-- Campaigns editable: Edit name, type, status, subject, template, body, scheduled time.
-- Analytics tabs: Dashboard, Messages, Text Blast, Automations, Auto Responders.
-- Contacts table view: Textellent-style table with columns, search, filter, bulk select.
-- AI in emails: AI Generate Email (subject+body from goal) + Suggest Replies.
-- AI in booking: AI Schedule (natural language → auto-fill + auto-book), find existing contact + auto-fill.
-- Onboarding tour: Each page has a guided tour. Click ? button anytime.
-- Mobile: Responsive sidebar, tables, and booking calendar.
-- CSV import: Staff can bulk-import contacts from a CSV file (must include a phone column). Duplicates by phone are skipped.
-- Contact lists: Group contacts into named lists and filter by list.
-- Custom fields: Add arbitrary key/value fields to any contact.
-- Media library: Upload images/PDFs (max 5MB) and reference them by URL in emails/campaigns.
-- Drip campaigns: Multi-step timed email sequences with auto-enrollment and background sending.
-- AI summaries: Contact and email-thread AI summaries can be saved to notes (Save to Notes button).
-- Drip campaigns: Multi-step timed email sequences. Create steps with delays, subjects, bodies. Enroll contacts. Scheduler runs every minute. AI generate per step + template selector. Test on yourself first.
+- Twilio SMS: The CRM texts from the DPS Twilio number. Inbound texts to that number appear in the contact's conversation automatically. Out-of-office and after-hours auto-replies fire on inbound texts. Calls to the number forward to the office cell with a greeting message.
+- MMS photos: Attach up to 5 images from Media Library when texting a contact. Photos also appear inline in the conversation.
+- Payment receipts: Record a payment on the Payments page, choose delivery (email/text/both/none), client gets a receipt automatically.
+- Win-back automation: Clients with no appointment in N days get a check-in email/text daily until they book again.
+- Visit tracking: Contacts page "No visit (1yr+)" filter shows clients who haven't visited in over a year.
+- Quick send on Contacts: Select a contact, then use Send Text / Send Email / Send Both buttons for one-off outreach.
+- Media Library: Upload (auto-resizes large photos), preview full-size, set any image as app wallpaper, download, delete.
+- Seasonal backdrops: Settings page picker changes the app background; photos adapt to light/dark theme.
+- Drip campaigns: Multi-step timed email sequences, pausable, with per-step AI generation.
+- Staff invite: Admin invites via Staff Management; staff sets password via emailed link.
+- Client documents: Linked client accounts' uploads appear on the contact; staff can download.
+- Front-page booking messages: Website booking form submissions appear on dashboard; staff can delete.
+- Mock SMS mode: MOCK_SMS=true logs texts without sending (testing only).
+- Onboarding tour: Each page has a guided tour via the ? button.
 
 When answering, be concise, friendly, and specific. Reference exact page names and button labels. If you don't know something, say so. Never make up features that don't exist.`;
 export async function chatWithAssistant(req, res) {
@@ -725,5 +713,54 @@ No markdown, just JSON.`;
   } catch (error) {
     console.error("Revenue insights failed:", error);
     return res.status(500).json({ error: "Could not generate insights. " + error.message });
+  }
+}
+// Rewrite a staff-drafted message for clarity/professionalism before sending.
+// SMS gets a tight character budget; email gets subject + body back.
+export async function polishMessage(req, res) {
+  const { text, subject, channel, contactName } = req.body ?? {};
+
+  if (!text || typeof text !== "string" || !text.trim()) {
+    return res.status(400).json({ error: "Text is required." });
+  }
+  if (text.length > 4000) {
+    return res.status(400).json({ error: "Text too long to polish." });
+  }
+  if (!process.env.GROQ_API_KEY) {
+    return res.status(503).json({ error: "AI assistant is not configured." });
+  }
+
+  const isSms = channel !== "email";
+  const who = contactName ? ` to ${contactName}` : "";
+
+  try {
+    if (isSms) {
+      const prompt = `You are a writing assistant for DPS Professional Tax Services (a tax/prep & realty office in Maplewood, NJ).
+Rewrite this SMS text message${who} so it is clearer, warmer, and professional. Keep it under 300 characters. Fix grammar and typos. Keep any {{placeholders}} exactly as-is. Return ONLY the rewritten message text, no quotes or commentary.
+
+Original: ${text.trim()}`;
+      const result = await groqGenerate(prompt, 200, 0.5, "fast");
+      return res.json({ text: (result || "").trim() || text.trim() });
+    }
+
+    const prompt = `You are a writing assistant for DPS Professional Tax Services (a tax/prep & realty office in Maplewood, NJ).
+Rewrite this email${who}. Improve clarity, warmth, and professionalism. Keep it concise (under 180 words). Keep any {{placeholders}} exactly as-is. Return ONLY valid JSON: {"subject": "...", "body": "..."} — no markdown fences.
+
+Subject: ${String(subject || "").trim() || "(none)"}
+Body: ${text.trim()}`;
+    const result = await groqGenerate(prompt, 500, 0.5);
+    try {
+      const parsed = parseLlmJson(result);
+      if (parsed && (parsed.body || parsed.subject)) {
+        return res.json({
+          subject: String(parsed.subject || subject || "").trim(),
+          body: String(parsed.body || "").trim(),
+        });
+      }
+    } catch { /* fall through */ }
+    return res.json({ subject: String(subject || "").trim(), body: text.trim() });
+  } catch (error) {
+    console.error("Polish message failed:", error);
+    return res.status(500).json({ error: "Could not polish the message. " + error.message });
   }
 }

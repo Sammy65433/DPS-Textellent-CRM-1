@@ -22,6 +22,9 @@ const autoResponderSchema = new mongoose.Schema(
     sendTime: { type: String, trim: true, default: "09:00" },
     // win_back: days since last visit before a client counts as inactive
     inactiveDays: { type: Number, default: 365, min: 1, max: 3650 },
+    // win_back: let the LLM write a unique message per client instead of
+    // sending the same template text to everyone
+    aiPersonalize: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

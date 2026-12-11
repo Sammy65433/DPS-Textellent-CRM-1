@@ -91,8 +91,9 @@ export function computeVisitStats(contacts, appointments) {
   return stats;
 }
 
-// Contacts whose last appointment is older than `days`. Contacts with no
-// appointment history use their account creation date as the clock.
+// Returns [{ contact, visitCount, lastVisit }] for contacts whose last
+// appointment is older than `days`. Contacts with no appointment history use
+// their account creation date as the clock.
 export async function findInactiveContacts(days) {
   const threshold = Number.isFinite(days) && days > 0 ? days : 365;
   const cutoff = Date.now() - threshold * 86400000;
@@ -105,13 +106,18 @@ export async function findInactiveContacts(days) {
   const appointments = await fetchAllAppointments();
   const stats = computeVisitStats(contacts, appointments);
 
-  return contacts.filter((contact) => {
-    const stat = stats.get(String(contact._id));
-    if (!stat || !stat.lastVisit) {
+  const inactive = [];
+  for (const contact of contacts) {
+    const stat = stats.get(String(contact._id)) || { visitCount: 0, lastVisit: null };
+    let isInactive;
+    if (!stat.lastVisit) {
       const created = contact.createdAt ? new Date(contact.createdAt).getTime() : 0;
-      return created > 0 && created < cutoff;
+      isInactive = created > 0 && created < cutoff;
+    } else {
+      const last = new Date(`${stat.lastVisit}T00:00:00Z`).getTime();
+      isInactive = Number.isFinite(last) && last < cutoff;
     }
-    const last = new Date(`${stat.lastVisit}T00:00:00Z`).getTime();
-    return Number.isFinite(last) && last < cutoff;
-  });
+    if (isInactive) inactive.push({ contact, visitCount: stat.visitCount, lastVisit: stat.lastVisit });
+  }
+  return inactive;
 }

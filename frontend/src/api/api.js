@@ -239,6 +239,16 @@ export async function sendMessage(payload) {
   );
 }
 
+export async function polishMessage(payload) {
+  return apiResponse(
+    await fetch(`${API}/api/ai/polish`, {
+      method: "POST",
+      headers: staffHeaders(true),
+      body: JSON.stringify(payload),
+    })
+  );
+}
+
 export async function deleteMessageById(messageId) {
   return apiResponse(
     await fetch(`${API}/api/messages/${encodeURIComponent(messageId)}`, {

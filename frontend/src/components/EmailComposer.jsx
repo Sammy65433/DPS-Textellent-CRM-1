@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Card, Form, Button } from "react-bootstrap";
 import { FaEnvelope, FaMagic } from "react-icons/fa";
-import { generateCampaignCopy, getSmartReplies } from "../api/api";
+import { generateCampaignCopy, getSmartReplies, polishMessage } from "../api/api";
 
 function EmailComposer({
     selectedContact,
@@ -17,6 +17,7 @@ function EmailComposer({
     const [aiMessage, setAiMessage] = useState("");
     const [smartReplies, setSmartReplies] = useState([]);
     const [loadingReplies, setLoadingReplies] = useState(false);
+    const [polishing, setPolishing] = useState(false);
     const [sentMsg, setSentMsg] = useState("");
 
     async function handleGenerate() {
@@ -64,6 +65,31 @@ function EmailComposer({
         }
     }
 
+    async function handlePolish() {
+        const body = (emailForm.body || "").trim();
+        if (!body || polishing) return;
+        setPolishing(true);
+        try {
+            const result = await polishMessage({
+                text: body,
+                subject: emailForm.subject || "",
+                channel: "email",
+                contactName: selectedContact
+                    ? `${selectedContact.firstName || ""} ${selectedContact.lastName || ""}`.trim()
+                    : "",
+            });
+            setEmailForm((prev) => ({
+                ...prev,
+                subject: result?.subject || prev.subject,
+                body: result?.body || prev.body,
+            }));
+        } catch {
+            // polish is best-effort — leave the draft untouched on failure
+        } finally {
+            setPolishing(false);
+        }
+    }
+
     return (
         <Card className="crm-card border-0">
             <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
@@ -76,6 +102,18 @@ function EmailComposer({
                         onClick={loadSmartReplies}
                     >
                         {loadingReplies ? "Generating..." : "✨ Suggest Replies"}
+                    </Button>
+                )}
+                {selectedContact && (
+                    <Button
+                        size="sm"
+                        variant="outline-secondary"
+                        className="ms-1"
+                        disabled={polishing || !(emailForm.body || "").trim()}
+                        onClick={handlePolish}
+                        title="AI-rewrite subject and body for clarity and tone"
+                    >
+                        {polishing ? "Polishing..." : "✨ Polish"}
                     </Button>
                 )}
             </Card.Header>

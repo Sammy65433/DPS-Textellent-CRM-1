@@ -11,6 +11,7 @@ import {
   autoTagContact,
   meetingPrepBrief,
   revenueInsights,
+  polishMessage,
 } from "../controllers/aiController.js";
 import { documentQA } from "../controllers/documentQAController.js";
 import { getStats, clearCache } from "../services/llmCache.js";
@@ -29,6 +30,7 @@ router.post("/smart-replies", smartReplySuggestions);
 router.post("/auto-tag", autoTagContact);
 router.post("/meeting-prep", meetingPrepBrief);
 router.post("/insights", revenueInsights);
+router.post("/polish", polishMessage);
 router.post("/document-qa", documentQA);
 
 // LLM cache observability: hits/misses/coalesced + manual clear.

@@ -46,6 +46,7 @@ export async function updateAutoResponder(req, res) {
       const days = Number(req.body.inactiveDays);
       if (Number.isFinite(days) && days >= 1 && days <= 3650) item.inactiveDays = Math.floor(days);
     }
+    if (req.body?.aiPersonalize !== undefined) item.aiPersonalize = !!req.body.aiPersonalize;
     await item.save();
     return res.json(item);
   } catch (error) {

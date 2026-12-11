@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Badge, Button, Card, Col, Form, Row } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Col, Form, Modal, Row } from "react-bootstrap";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
@@ -9,7 +9,7 @@ import ContactSummaryCard from "../components/ContactSummaryCard";
 import ContactDocuments from "../components/ContactDocuments";
 import ConversationPanel from "../components/ConversationPanel";
 import AddContactForm from "../components/AddContactForm";
-import { naturalLanguageSearch, importContacts, fetchContactLists, createContactList, deleteContactList, fetchVisitStats } from "../api/api";
+import { naturalLanguageSearch, importContacts, fetchContactLists, createContactList, deleteContactList, fetchVisitStats, sendMessage as apiSendMessage, sendEmail as apiSendEmail } from "../api/api";
 import { initSearchEngine, searchContactIndices } from "../search/searchEngine";
 
 function ContactsPage({
@@ -50,6 +50,7 @@ function ContactsPage({
     const [visitStats, setVisitStats] = useState({});
     const [sendingInvite, setSendingInvite] = useState(false);
     const [inviteFeedback, setInviteFeedback] = useState(null);
+    const [quickSend, setQuickSend] = useState(null); // { channel: "sms"|"email"|"both", subject, body, sending, error, done }
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -248,6 +249,57 @@ function ContactsPage({
     function handleSelectContact(contact) {
         setInviteFeedback(null);
         onSelectContact(contact);
+    }
+
+    function openQuickSend(channel) {
+        setQuickSend({ channel, subject: "", body: "", sending: false, error: "", done: "" });
+    }
+
+    async function handleQuickSend() {
+        if (!quickSend || !selectedContact) return;
+        const { channel, subject, body } = quickSend;
+        const wantsSms = channel === "sms" || channel === "both";
+        const wantsEmail = channel === "email" || channel === "both";
+
+        if (!body.trim()) {
+            setQuickSend((q) => ({ ...q, error: "Enter a message body." }));
+            return;
+        }
+        if (wantsEmail && !subject.trim()) {
+            setQuickSend((q) => ({ ...q, error: "Enter a subject for the email." }));
+            return;
+        }
+        if (wantsSms && !selectedContact.phone) {
+            setQuickSend((q) => ({ ...q, error: "This contact has no phone number for texting." }));
+            return;
+        }
+        if (wantsEmail && !selectedContact.email) {
+            setQuickSend((q) => ({ ...q, error: "This contact has no email address." }));
+            return;
+        }
+
+        setQuickSend((q) => ({ ...q, sending: true, error: "" }));
+        const sent = [];
+        try {
+            if (wantsSms) {
+                await apiSendMessage({ contactId: selectedContact._id, body: body.trim() });
+                sent.push("text");
+            }
+            if (wantsEmail) {
+                await apiSendEmail({ contactId: selectedContact._id, subject: subject.trim(), body: body.trim() });
+                sent.push("email");
+            }
+            setQuickSend((q) => ({ ...q, sending: false, done: `Sent ${sent.join(" + ")} successfully.` }));
+            // Refresh the conversation and email threads for this contact.
+            onSelectContact?.(selectedContact);
+            setTimeout(() => setQuickSend(null), 1200);
+        } catch (e) {
+            setQuickSend((q) => ({
+                ...q,
+                sending: false,
+                error: e.message || "Failed to send.",
+            }));
+        }
     }
 
     return (
@@ -458,6 +510,27 @@ function ContactsPage({
                                 >
                                     {sendingInvite ? "Sending..." : "Send Link Invite"}
                                 </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline-success"
+                                    onClick={() => openQuickSend("sms")}
+                                >
+                                    Send Text
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline-info"
+                                    onClick={() => openQuickSend("email")}
+                                >
+                                    Send Email
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline-dark"
+                                    onClick={() => openQuickSend("both")}
+                                >
+                                    Send Both
+                                </Button>
                             </div>
 
                             <h2 className="h6 mb-2">Documents</h2>
@@ -480,6 +553,60 @@ data-tour="contacts-add"
                     />
                 </Col>
             </Row>
+
+            <Modal show={!!quickSend} onHide={() => !quickSend?.sending && setQuickSend(null)} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title className="h6">
+                        Send to {selectedContact ? `${selectedContact.firstName || ""} ${selectedContact.lastName || ""}`.trim() || "contact" : ""}
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    {quickSend && (
+                        <>
+                            <div className="d-flex gap-2 mb-3">
+                                {(quickSend.channel === "sms" || quickSend.channel === "both") && (
+                                    <Badge bg="success">Text message{quickSend.channel === "both" ? " +" : ""}</Badge>
+                                )}
+                                {(quickSend.channel === "email" || quickSend.channel === "both") && (
+                                    <Badge bg="info">Email{quickSend.channel === "both" ? " +" : ""}</Badge>
+                                )}
+                                {quickSend.channel === "both" && <Badge bg="dark">Both</Badge>}
+                            </div>
+                            {(quickSend.channel === "email" || quickSend.channel === "both") && (
+                                <Form.Group className="mb-2">
+                                    <Form.Label className="small fw-semibold">Subject</Form.Label>
+                                    <Form.Control
+                                        size="sm"
+                                        value={quickSend.subject}
+                                        onChange={(e) => setQuickSend((q) => ({ ...q, subject: e.target.value }))}
+                                        placeholder="Email subject"
+                                    />
+                                </Form.Group>
+                            )}
+                            <Form.Group className="mb-2">
+                                <Form.Label className="small fw-semibold">Message</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={5}
+                                    value={quickSend.body}
+                                    onChange={(e) => setQuickSend((q) => ({ ...q, body: e.target.value }))}
+                                    placeholder={quickSend.channel === "sms" ? "Text message…" : "Message body…"}
+                                />
+                            </Form.Group>
+                            {quickSend.error && <Alert variant="danger" className="py-1 px-2 small mb-2">{quickSend.error}</Alert>}
+                            {quickSend.done && <Alert variant="success" className="py-1 px-2 small mb-2">{quickSend.done}</Alert>}
+                        </>
+                    )}
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="outline-secondary" size="sm" disabled={quickSend?.sending} onClick={() => setQuickSend(null)}>
+                        Cancel
+                    </Button>
+                    <Button variant="primary" size="sm" disabled={quickSend?.sending || !!quickSend?.done} onClick={handleQuickSend}>
+                        {quickSend?.sending ? "Sending..." : "Send"}
+                    </Button>
+                </Modal.Footer>
+            </Modal>
         </AppLayout>
     );
 }

@@ -6,9 +6,13 @@ import { Resend } from "resend";
 import { sendSms } from "./twilioService.js";
 import { findInactiveContacts } from "./visitStats.js";
 import { logAudit } from "./auditLog.js";
+import { groqGenerate } from "../controllers/aiController.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
+// Bound LLM spend per daily run — contacts beyond this fall back to the
+// template message.
+const AI_PERSONALIZE_LIMIT = 30;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const DEFAULT_WIN_BACK_EMAIL = (name) =>
@@ -60,6 +64,32 @@ function personalize(text, contact) {
     .replace(/{{companyAddress}}/g, "1811 Springfield Ave, Maplewood, NJ");
 }
 
+// Ask the LLM to write a unique win-back message for one client. Returns null
+// on any failure so callers fall back to the template text.
+async function aiWinBackBody({ contact, channel, visitCount, lastVisit, inactiveDays }) {
+  if (!process.env.GROQ_API_KEY) return null;
+  const firstName = contact.firstName || "there";
+  const daysSince = lastVisit
+    ? Math.max(1, Math.floor((Date.now() - new Date(`${lastVisit}T00:00:00Z`).getTime()) / 86400000))
+    : null;
+
+  const prompt = `You are writing a friendly "we miss you" outreach message for DPS Professional Tax Services, a tax preparation, notary, and real estate closing office in Maplewood, NJ (phone (973) 327-2340, booking at https://www.dpstaxpro.com/booking).
+
+Client: ${firstName} ${contact.lastName || ""} — past visit count: ${visitCount}${daysSince ? `, last visit ${daysSince} days ago` : ", never visited"}.
+Channel: ${channel === "email" ? "email" : "SMS text message"}.${channel === "sms" ? " Keep it under 300 characters." : " Keep it under 120 words, warm and professional."}
+
+Write ONLY the message body — no subject line, no commentary, no placeholders like {{firstName}} (use the client's real first name "${firstName}"). Mention booking${channel === "email" ? " at https://www.dpstaxpro.com/booking or by phone" : " at dpstaxpro.com/booking or (973) 327-2340"} as the call to action.`;
+
+  try {
+    const text = await groqGenerate(prompt, channel === "sms" ? 200 : 400, 0.7, "fast");
+    const cleaned = String(text || "").trim();
+    return cleaned.length > 20 ? cleaned : null;
+  } catch (error) {
+    console.error("AI win-back generation failed:", error?.message || error);
+    return null;
+  }
+}
+
 export async function runWinBackTick() {
   const config = await getWinBackConfig();
   if (!config?.active) return { sent: 0, reason: "disabled" };
@@ -86,9 +116,11 @@ export async function runWinBackTick() {
 
   const inactive = await findInactiveContacts(inactiveDays);
   const resend = canEmail ? new Resend(process.env.RESEND_API_KEY) : null;
+  const useAi = !!config.aiPersonalize;
+  let aiBudget = AI_PERSONALIZE_LIMIT;
 
   let sent = 0;
-  for (const contact of inactive) {
+  for (const { contact, visitCount, lastVisit } of inactive) {
     if (contact.lastWinBackSentDate === etDate) continue;
 
     const name = contact.firstName || "there";
@@ -98,12 +130,27 @@ export async function runWinBackTick() {
       canSms && (channels === "sms" || channels === "both") && !!contact.phone;
     if (!wantsEmail && !wantsSms) continue;
 
+    // Pre-generate AI bodies once per contact (shared across channels is not
+    // possible since format differs) while the daily LLM budget lasts.
+    let aiEmailBody = null;
+    let aiSmsBody = null;
+    if (useAi && aiBudget > 0) {
+      if (wantsEmail) {
+        aiEmailBody = await aiWinBackBody({ contact, channel: "email", visitCount, lastVisit, inactiveDays });
+        if (aiEmailBody) aiBudget -= 1;
+      }
+      if (wantsSms && aiBudget > 0) {
+        aiSmsBody = await aiWinBackBody({ contact, channel: "sms", visitCount, lastVisit, inactiveDays });
+        if (aiSmsBody) aiBudget -= 1;
+      }
+    }
+
     let delivered = false;
 
     if (wantsEmail) {
-      const body = customEmail
+      const body = aiEmailBody || (customEmail
         ? personalize(customEmail, contact)
-        : DEFAULT_WIN_BACK_EMAIL(name);
+        : DEFAULT_WIN_BACK_EMAIL(name));
       const subject = `We miss you at DPS Professional Tax Services`;
 
       try {
@@ -131,9 +178,9 @@ export async function runWinBackTick() {
     }
 
     if (wantsSms) {
-      const body = customSms
+      const body = aiSmsBody || (customSms
         ? personalize(customSms, contact)
-        : DEFAULT_WIN_BACK_SMS(name);
+        : DEFAULT_WIN_BACK_SMS(name));
 
       try {
         const twilioMessage = await sendSms(contact.phone, body);
