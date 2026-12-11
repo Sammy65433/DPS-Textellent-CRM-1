@@ -18,6 +18,8 @@ import emailRoutes from "./routes/emails.js";
 import authRoutes from "./routes/authRoutes.js";
 import internalContactLinkRoutes from "./routes/internalContactLinkRoutes.js";
 import twilioVoiceRoutes from "./routes/twilioVoice.js";
+import paymentRoutes from "./routes/payments.js";
+import { startWinBackScheduler } from "./services/winBackScheduler.js";
 
 import { connectDB } from "./config/db.js";
 import AuditLog from "./models/AuditLog.js";
@@ -72,6 +74,7 @@ connectDB();
 if (process.env.CRM_DISABLE_SCHEDULERS !== "true") {
   startCampaignScheduler();
   startBirthdayScheduler();
+  startWinBackScheduler();
   setInterval(() => { processDripEnrollments(); }, 60 * 1000);
 }
 
@@ -123,6 +126,7 @@ app.post(
 );
 app.use("/api/messages", messageRoutes);
 app.use("/api/twilio", twilioVoiceRoutes);
+app.use("/api/payments", paymentRoutes);
 app.use("/api/contacts", contactRoutes);
 app.use("/api/contact-lists", contactListRoutes);
 app.use("/api/media", mediaRoutes);

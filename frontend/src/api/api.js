@@ -499,3 +499,44 @@ export async function loginUser(formData) {
 
   return apiResponse(response);
 }
+
+export async function fetchVisitStats() {
+  return apiResponse(
+    await fetch(`${API}/api/contacts/visit-stats`, { headers: staffHeaders() })
+  );
+}
+
+export async function fetchPayments() {
+  return apiResponse(
+    await fetch(`${API}/api/payments`, { headers: staffHeaders() })
+  );
+}
+
+export async function createPayment(payload) {
+  return apiResponse(
+    await fetch(`${API}/api/payments`, {
+      method: "POST",
+      headers: staffHeaders(true),
+      body: JSON.stringify(payload),
+    })
+  );
+}
+
+export async function sendPaymentReceipt(id, channel) {
+  return apiResponse(
+    await fetch(`${API}/api/payments/${encodeURIComponent(id)}/receipt`, {
+      method: "POST",
+      headers: staffHeaders(true),
+      body: JSON.stringify({ channel }),
+    })
+  );
+}
+
+export async function deletePayment(id) {
+  return apiResponse(
+    await fetch(`${API}/api/payments/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: staffHeaders(),
+    })
+  );
+}

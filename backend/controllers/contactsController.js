@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Contact from "../models/Contact.js";
 import { dpsFetch } from "../services/dpsFetch.js";
+import { fetchAllAppointments, computeVisitStats } from "../services/visitStats.js";
 
 const DPS_CONTACT_SCOPE = "user123";
 
@@ -376,4 +377,24 @@ export async function importContacts(req, res) {
   }
 
   return res.status(200).json({ created, skipped, total: rows.length, errors });
+}
+
+// Visit stats: matches CRM contacts to DPS tax/realty appointments by phone
+// and email, returning visit counts and last-visit dates per contact.
+export async function getVisitStats(_req, res) {
+  try {
+    const contacts = await Contact.find({ userId: DPS_CONTACT_SCOPE });
+    const appointments = await fetchAllAppointments();
+    const stats = computeVisitStats(contacts, appointments);
+
+    const result = {};
+    for (const [contactId, stat] of stats.entries()) {
+      result[contactId] = stat;
+    }
+
+    return res.json({ stats: result, appointmentCount: appointments.length });
+  } catch (error) {
+    console.error("Visit stats error:", error);
+    return res.status(500).json({ error: "Failed to compute visit stats." });
+  }
 }

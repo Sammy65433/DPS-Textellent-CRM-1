@@ -6,6 +6,7 @@ import {
   deleteContact,
   importAppointmentContact,
   importContacts,
+  getVisitStats,
 } from "../controllers/contactsController.js";
 import { requireAuth, requireStaff } from "../middleware/authMiddleware.js";
 
@@ -17,6 +18,7 @@ router.post("/", createContact);
 router.get("/", getContacts);
 router.post("/from-appointment", importAppointmentContact);
 router.post("/import", importContacts);
+router.get("/visit-stats", getVisitStats);
 router.patch("/:id", updateContact);
 router.delete("/:id", deleteContact);
 

@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 const autoResponderSchema = new mongoose.Schema(
   {
     userId: { type: String, required: true, default: "user123" },
-    type: { type: String, enum: ["out_of_office", "after_hours", "birthday"], required: true },
+    type: { type: String, enum: ["out_of_office", "after_hours", "birthday", "win_back"], required: true },
     active: { type: Boolean, default: false },
     channels: { type: String, enum: ["sms", "email", "both"], default: "both" },
     // separate messages per channel
@@ -20,6 +20,8 @@ const autoResponderSchema = new mongoose.Schema(
     weekdays: { type: [Number], default: [0, 1, 2, 3, 4, 5, 6] },
     // birthday: send time
     sendTime: { type: String, trim: true, default: "09:00" },
+    // win_back: days since last visit before a client counts as inactive
+    inactiveDays: { type: Number, default: 365, min: 1, max: 3650 },
   },
   { timestamps: true }
 );

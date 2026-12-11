@@ -19,6 +19,7 @@ import {
   FaChevronRight,
   FaQuestionCircle,
   FaClock,
+  FaReceipt,
 } from "react-icons/fa";
 import ThemeToggle from "./ThemeToggle";
 import AIAssistant from "./AIAssistant";
@@ -110,6 +111,7 @@ function AppLayout({ children, theme, onToggleTheme }) {
         <NavItem to="/templates" icon={FaFileAlt} label="Templates" />
         <NavItem to="/emails" icon={FaEnvelope} label="Emails" />
         <NavItem to="/booking" icon={FaCalendarCheck} label="Booking" />
+        <NavItem to="/payments" icon={FaReceipt} label="Payments" />
 
         {sidebarOpen && <div className="crm-sidebar__section">ACCELERATE</div>}
         <NavItem to="/media" icon={FaImage} label="Media" />

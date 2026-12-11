@@ -9,7 +9,7 @@ import ContactSummaryCard from "../components/ContactSummaryCard";
 import ContactDocuments from "../components/ContactDocuments";
 import ConversationPanel from "../components/ConversationPanel";
 import AddContactForm from "../components/AddContactForm";
-import { naturalLanguageSearch, importContacts, fetchContactLists, createContactList, deleteContactList } from "../api/api";
+import { naturalLanguageSearch, importContacts, fetchContactLists, createContactList, deleteContactList, fetchVisitStats } from "../api/api";
 import { initSearchEngine, searchContactIndices } from "../search/searchEngine";
 
 function ContactsPage({
@@ -47,6 +47,7 @@ function ContactsPage({
     const [importing, setImporting] = useState(false);
     const fileInputRef = useRef(null);
     const [contactStatusFilter, setContactStatusFilter] = useState("all");
+    const [visitStats, setVisitStats] = useState({});
     const [sendingInvite, setSendingInvite] = useState(false);
     const [inviteFeedback, setInviteFeedback] = useState(null);
     const navigate = useNavigate();
@@ -68,6 +69,9 @@ function ContactsPage({
         fetchContactLists()
             .then((data) => setContactLists(Array.isArray(data) ? data : []))
             .catch(() => setContactLists([]));
+        fetchVisitStats()
+            .then((data) => setVisitStats(data?.stats || {}))
+            .catch(() => setVisitStats({}));
     }, []);
 
     async function handleImportCsv(event) {
@@ -133,6 +137,11 @@ function ContactsPage({
                 matchesStatus = !created || (now - created.getTime()) > 90 * dayMs;
             } else if (contactStatusFilter === "active") {
                 matchesStatus = !!created && (now - created.getTime()) <= 90 * dayMs;
+            } else if (contactStatusFilter === "no_visit") {
+                // No appointment on record, or last visit over a year ago.
+                const stat = visitStats[String(contact._id)];
+                const lastVisit = stat?.lastVisit ? new Date(`${stat.lastVisit}T00:00:00`).getTime() : 0;
+                matchesStatus = !lastVisit || (now - lastVisit) > 365 * dayMs;
             }
 
             return matchesTag && matchesStatus;
@@ -159,7 +168,7 @@ function ContactsPage({
         }
 
         return deduped;
-    }, [contacts, searchTerm, activeTag, aiSearchResult, contactStatusFilter, activeList, contactLists]);
+    }, [contacts, searchTerm, activeTag, aiSearchResult, contactStatusFilter, activeList, contactLists, visitStats]);
 
     async function handleSendAccountLinkInvitation() {
         if (!selectedContact?._id || sendingInvite) return;
@@ -326,7 +335,13 @@ function ContactsPage({
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                     <option value="recent">Recent</option>
+                    <option value="no_visit">No visit (1yr+)</option>
                 </select>
+                {contactStatusFilter === "no_visit" && (
+                    <Badge bg="warning" text="dark">
+                        {filteredContacts.length} client{filteredContacts.length === 1 ? "" : "s"} haven’t visited in over a year
+                    </Badge>
+                )}
                 <select
                     className="form-select form-select-sm"
                     style={{ maxWidth: 180 }}

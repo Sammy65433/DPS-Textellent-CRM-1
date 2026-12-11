@@ -28,6 +28,7 @@ const contactSchema = new mongoose.Schema(
     customFields: { type: mongoose.Schema.Types.Mixed, default: {} },
     birthday: { type: Date, default: null },
     lastBirthdaySentDate: { type: String, default: null },
+    lastWinBackSentDate: { type: String, default: null },
     supabaseCustomerId: {
       type: String,
       default: null,

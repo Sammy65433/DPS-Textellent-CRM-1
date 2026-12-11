@@ -45,6 +45,7 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
     const ooo = getItem("out_of_office");
     const ah = getItem("after_hours");
     const bd = getItem("birthday");
+    const wb = getItem("win_back");
 
     return (
         <AppLayout theme={theme} onToggleTheme={onToggleTheme}>
@@ -184,10 +185,73 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
                                 </Card.Body>
                             </Card>
                         </Col>
+
+                        {/* Win-Back (Inactive Clients) */}
+                        <Col md={12}>
+                            <Card className="crm-card border-0" data-tour="automations-winback">
+                                <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
+                                    <span>Win-Back — Inactive Clients</span>
+                                    <Form.Check
+                                        type="switch"
+                                        label={wb?.active ? "Active" : "Inactive"}
+                                        checked={!!wb?.active}
+                                        onChange={(e) => save("win_back", { active: e.target.checked })}
+                                    />
+                                </Card.Header>
+                                <Card.Body>
+                                    <Row className="g-3">
+                                        <Col md={4}>
+                                            <Form.Group className="mb-2">
+                                                <Form.Label className="small fw-semibold">Inactive After (days)</Form.Label>
+                                                <Form.Control
+                                                    type="number"
+                                                    min={1}
+                                                    max={3650}
+                                                    value={wb?.inactiveDays ?? 365}
+                                                    onChange={(e) => save("win_back", { inactiveDays: Number(e.target.value) })}
+                                                />
+                                                <Form.Text className="text-muted">
+                                                    Clients with no appointment in this many days get a check-in message. Default 365.
+                                                </Form.Text>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-2">
+                                                <Form.Label className="small fw-semibold">Send Time</Form.Label>
+                                                <Form.Control type="time" value={wb?.sendTime || "09:00"} onChange={(e) => save("win_back", { sendTime: e.target.value })} />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={4}>
+                                            <Form.Group className="mb-2">
+                                                <Form.Label className="small fw-semibold">Channels</Form.Label>
+                                                <Form.Select value={wb?.channels || "both"} onChange={(e) => save("win_back", { channels: e.target.value })}>
+                                                    <option value="sms">SMS only</option>
+                                                    <option value="email">Email only</option>
+                                                    <option value="both">SMS + Email</option>
+                                                </Form.Select>
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-2">
+                                                <Form.Label className="small fw-semibold">SMS Message</Form.Label>
+                                                <Form.Control as="textarea" rows={3} value={wb?.smsMessage || ""} onChange={(e) => save("win_back", { smsMessage: e.target.value })} placeholder="Hi {{firstName}}, we miss you at DPS…" />
+                                            </Form.Group>
+                                        </Col>
+                                        <Col md={6}>
+                                            <Form.Group className="mb-2">
+                                                <Form.Label className="small fw-semibold">Email Message</Form.Label>
+                                                <Form.Control as="textarea" rows={3} value={wb?.emailMessage || ""} onChange={(e) => save("win_back", { emailMessage: e.target.value })} placeholder="Hi {{firstName}}, it's been a while since your last visit…" />
+                                            </Form.Group>
+                                        </Col>
+                                    </Row>
+                                    {saving === "win_back" && <span className="small text-muted">Saving...</span>}
+                                </Card.Body>
+                            </Card>
+                        </Col>
                     </Row>
 
                     <p className="small text-muted mt-3" data-tour="automations-delivery-note">
-                        <strong>Current delivery status:</strong> Out-of-office and after-hours SMS auto-replies send automatically when someone texts the Twilio number during the configured window; replies appear in the contact's conversation. Birthday greetings run on the daily scheduler — with the toggle off they send the default email, and when active they follow the selected channels, messages, and send time. SMS requires a configured Twilio account and does not send while in mock mode.
+                        <strong>Current delivery status:</strong> Out-of-office and after-hours SMS auto-replies send automatically when someone texts the Twilio number during the configured window; replies appear in the contact's conversation. Birthday greetings run on the daily scheduler — with the toggle off they send the default email, and when active they follow the selected channels, messages, and send time. Win-Back emails/texts clients who haven't booked an appointment within the configured number of days, once per day at the send time. SMS requires a configured Twilio account and does not send while in mock mode.
                     </p>
                 </>
             )}

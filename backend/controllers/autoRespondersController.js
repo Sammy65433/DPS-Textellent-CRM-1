@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import AutoResponder from "../models/AutoResponder.js";
 
 const DPS_SCOPE = "user123";
-const TYPES = ["out_of_office", "after_hours", "birthday"];
+const TYPES = ["out_of_office", "after_hours", "birthday", "win_back"];
 
 export async function getAutoResponders(_req, res) {
   try {
@@ -42,6 +42,10 @@ export async function updateAutoResponder(req, res) {
     if (req.body?.endTime !== undefined) item.endTime = String(req.body.endTime ?? "").trim();
     if (Array.isArray(req.body?.weekdays)) item.weekdays = req.body.weekdays;
     if (req.body?.sendTime !== undefined) item.sendTime = String(req.body.sendTime ?? "").trim();
+    if (req.body?.inactiveDays !== undefined) {
+      const days = Number(req.body.inactiveDays);
+      if (Number.isFinite(days) && days >= 1 && days <= 3650) item.inactiveDays = Math.floor(days);
+    }
     await item.save();
     return res.json(item);
   } catch (error) {

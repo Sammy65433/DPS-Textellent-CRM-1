@@ -10,6 +10,7 @@ import CampaignsPage from "./pages/CampaignsPage";
 import EmailsPage from "./pages/EmailsPage";
 import MediaLibraryPage from "./pages/MediaLibraryPage";
 import DripCampaignsPage from "./pages/DripCampaignsPage";
+import PaymentsPage from "./pages/PaymentsPage";
 import AutomationsPage from "./pages/AutomationsPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import HelpPage from "./pages/HelpPage";
@@ -352,6 +353,19 @@ function App() {
                 onCancelEditContact={handleCancelEditContact}
                 onDeleteEmail={handleDeleteEmail}
                 onDeleteEmailConversation={handleDeleteEmailConversation}
+              />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/payments"
+          element={
+            <ProtectedRoute>
+              <PaymentsPage
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                alert={alert}
               />
             </ProtectedRoute>
           }
