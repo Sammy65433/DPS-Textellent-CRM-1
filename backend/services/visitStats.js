@@ -43,7 +43,10 @@ export async function fetchAllAppointments() {
     fetchAppointmentList("/api/appointments"),
     fetchAppointmentList("/api/realty-appointments"),
   ]);
-  return [...tax, ...realty];
+  return [
+    ...tax.map((a) => ({ ...a, _source: "tax" })),
+    ...realty.map((a) => ({ ...a, _source: "realty" })),
+  ];
 }
 
 // Returns Map<contactId, { visitCount, lastVisit }> for every contact.

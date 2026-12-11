@@ -20,6 +20,7 @@ import internalContactLinkRoutes from "./routes/internalContactLinkRoutes.js";
 import twilioVoiceRoutes from "./routes/twilioVoice.js";
 import paymentRoutes from "./routes/payments.js";
 import { startWinBackScheduler } from "./services/winBackScheduler.js";
+import { startBookingConfirmScheduler } from "./services/bookingConfirmScheduler.js";
 
 import { connectDB } from "./config/db.js";
 import AuditLog from "./models/AuditLog.js";
@@ -78,6 +79,7 @@ if (process.env.CRM_DISABLE_SCHEDULERS !== "true") {
   startCampaignScheduler();
   startBirthdayScheduler();
   startWinBackScheduler();
+  startBookingConfirmScheduler();
   setInterval(() => { processDripEnrollments(); }, 60 * 1000);
 }
 
