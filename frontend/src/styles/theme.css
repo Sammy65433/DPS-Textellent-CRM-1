@@ -148,6 +148,43 @@ body {
     #080a28;
 }
 
+/* Light-mode variants — soft white overlay keeps the photo visible while
+   cards and text stay readable. */
+[data-theme="light"][data-backdrop="christmas"] body,
+[data-theme="light"][data-backdrop="christmas2"] body {
+  background:
+    linear-gradient(rgba(255, 244, 248, 0.66), rgba(255, 244, 248, 0.66)),
+    url("/backdrops/christmas.jpg") center / cover fixed no-repeat,
+    #fdf2f8;
+}
+
+[data-theme="light"][data-backdrop="christmas2"] body {
+  background-image:
+    linear-gradient(rgba(255, 244, 248, 0.66), rgba(255, 244, 248, 0.66)),
+    url("/backdrops/christmas2.jpg");
+}
+
+[data-theme="light"][data-backdrop="valentine"] body {
+  background:
+    linear-gradient(rgba(255, 241, 246, 0.68), rgba(255, 241, 246, 0.68)),
+    url("/backdrops/valentine.jpg") center / cover fixed no-repeat,
+    #fff1f6;
+}
+
+[data-theme="light"][data-backdrop="memorialday"] body {
+  background:
+    linear-gradient(rgba(240, 253, 244, 0.68), rgba(240, 253, 244, 0.68)),
+    url("/backdrops/memorialday.jpg") center / cover fixed no-repeat,
+    #f0fdf4;
+}
+
+[data-theme="light"][data-backdrop="july4th"] body {
+  background:
+    linear-gradient(rgba(239, 246, 255, 0.66), rgba(239, 246, 255, 0.66)),
+    url("/backdrops/july4th.jpg") center / cover fixed no-repeat,
+    #eff6ff;
+}
+
 [data-backdrop="halloween"] body {
   background:
     radial-gradient(900px 500px at 15% 0%, rgba(255, 122, 24, 0.35), transparent 60%),
@@ -181,4 +218,40 @@ body {
     radial-gradient(1000px 600px at 0% 0%, rgba(234, 88, 12, 0.3), transparent 60%),
     radial-gradient(900px 600px at 100% 100%, rgba(180, 83, 9, 0.35), transparent 60%),
     linear-gradient(160deg, #241105 0%, #4a2208 50%, #1c0d04 100%);
+}
+
+/* Pastel gradient variants for light mode */
+[data-theme="light"][data-backdrop="halloween"] body {
+  background:
+    radial-gradient(900px 500px at 15% 0%, rgba(168, 85, 247, 0.18), transparent 60%),
+    radial-gradient(800px 500px at 90% 100%, rgba(249, 115, 22, 0.16), transparent 60%),
+    linear-gradient(160deg, #faf5ff 0%, #fdf0e6 55%, #f5f0ff 100%);
+}
+
+[data-theme="light"][data-backdrop="winter"] body {
+  background:
+    radial-gradient(1000px 600px at 0% 0%, rgba(186, 230, 253, 0.5), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(125, 211, 252, 0.35), transparent 60%),
+    linear-gradient(165deg, #eff6ff 0%, #dbeafe 50%, #f0f9ff 100%);
+}
+
+[data-theme="light"][data-backdrop="spring"] body {
+  background:
+    radial-gradient(1000px 600px at 0% 0%, rgba(190, 242, 100, 0.35), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(249, 168, 212, 0.3), transparent 60%),
+    linear-gradient(160deg, #f0fdf4 0%, #fdf2f8 55%, #ecfdf5 100%);
+}
+
+[data-theme="light"][data-backdrop="summer"] body {
+  background:
+    radial-gradient(1100px 650px at 100% 0%, rgba(251, 191, 36, 0.3), transparent 60%),
+    radial-gradient(900px 600px at 0% 100%, rgba(34, 211, 238, 0.25), transparent 60%),
+    linear-gradient(165deg, #fffbeb 0%, #ecfeff 55%, #fefce8 100%);
+}
+
+[data-theme="light"][data-backdrop="autumn"] body {
+  background:
+    radial-gradient(1000px 600px at 0% 0%, rgba(234, 88, 12, 0.2), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(180, 83, 9, 0.18), transparent 60%),
+    linear-gradient(160deg, #fffbeb 0%, #fef3c7 55%, #fff7ed 100%);
 }

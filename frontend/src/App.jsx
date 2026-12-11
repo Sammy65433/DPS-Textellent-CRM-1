@@ -50,6 +50,9 @@ function App() {
   const [backdrop, setBackdrop] = useState(
     () => localStorage.getItem("dps-backdrop") || "default"
   );
+  const [backdropMediaId, setBackdropMediaId] = useState(
+    () => localStorage.getItem("dps-backdrop-media") || ""
+  );
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -57,13 +60,27 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
-    if (backdrop === "default") {
+    if (backdrop === "custom" && backdropMediaId) {
+      const apiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+      const light = theme === "light";
+      const overlay = light
+        ? "linear-gradient(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.68))"
+        : "linear-gradient(rgba(10, 10, 14, 0.62), rgba(10, 10, 14, 0.62))";
+      const fallback = light ? "#f3f7f6" : "#0a0a0e";
+      document.documentElement.setAttribute("data-backdrop", "custom");
+      document.body.style.background =
+        `${overlay}, ` +
+        `url("${apiUrl}/api/media/${backdropMediaId}/file") center / cover fixed no-repeat, ${fallback}`;
+    } else if (backdrop === "default") {
       document.documentElement.removeAttribute("data-backdrop");
+      document.body.style.background = "";
     } else {
       document.documentElement.setAttribute("data-backdrop", backdrop);
+      document.body.style.background = "";
     }
     localStorage.setItem("dps-backdrop", backdrop);
-  }, [backdrop]);
+    localStorage.setItem("dps-backdrop-media", backdropMediaId);
+  }, [backdrop, backdropMediaId, theme]);
 
   const toggleTheme = () => {
     setTheme((current) => (current === "light" ? "dark" : "light"));

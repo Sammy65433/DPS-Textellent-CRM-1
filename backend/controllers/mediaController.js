@@ -56,6 +56,10 @@ export async function getMediaFile(req, res) {
     if (!media) return res.status(404).json({ error: "Media not found." });
     res.set("Content-Type", media.mimeType);
     res.set("Content-Length", media.size);
+    if (req.query.download) {
+      const safeName = String(media.filename || "download").replace(/[^\w.\- ()]/g, "_");
+      res.set("Content-Disposition", `attachment; filename="${safeName}"`);
+    }
     return res.send(media.data);
   } catch (error) {
     console.error("Get media file error:", error);

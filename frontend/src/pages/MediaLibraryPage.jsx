@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
-import { FaSearch, FaTrash, FaUpload } from "react-icons/fa";
+import { Alert, Button, Card, Col, Form, Modal, Row, Spinner } from "react-bootstrap";
+import { FaSearch, FaTrash, FaUpload, FaDownload } from "react-icons/fa";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
 import { fetchMedia, uploadMedia, deleteMedia } from "../api/api";
@@ -11,6 +11,7 @@ function MediaLibraryPage({ theme, onToggleTheme, alert }) {
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState("");
     const [search, setSearch] = useState("");
+    const [preview, setPreview] = useState(null);
 
     async function load() {
         setLoading(true);
@@ -159,27 +160,104 @@ function MediaLibraryPage({ theme, onToggleTheme, alert }) {
                                         <img
                                             src={`${apiUrl}/api/media/${m._id}/file`}
                                             alt={m.filename}
-                                            style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 8 }}
+                                            onClick={() => setPreview(m)}
+                                            style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 8, cursor: "zoom-in" }}
                                         />
                                     ) : (
-                                        <div className="text-center py-4 text-muted small">{m.mimeType}</div>
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm btn-outline-secondary w-100 py-4 text-muted"
+                                            onClick={() => setPreview(m)}
+                                        >
+                                            {m.mimeType}
+                                        </button>
                                     )}
                                     <div className="small mt-2 text-truncate" title={m.filename}>{m.filename}</div>
                                     <div className="small text-muted">{(m.size / 1024).toFixed(1)} KB</div>
-                                    <Button
-                                        size="sm"
-                                        variant="outline-danger"
-                                        className="mt-2 w-100"
-                                        onClick={() => handleDelete(m._id)}
-                                    >
-                                        <FaTrash /> Delete
-                                    </Button>
+                                    <div className="d-flex gap-1 mt-2">
+                                        <Button
+                                            size="sm"
+                                            variant="outline-primary"
+                                            className="flex-fill"
+                                            onClick={() => setPreview(m)}
+                                        >
+                                            View
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline-secondary"
+                                            className="flex-fill"
+                                            title="Use as app wallpaper"
+                                            onClick={() => {
+                                                localStorage.setItem("dps-backdrop", "custom");
+                                                localStorage.setItem("dps-backdrop-media", m._id);
+                                                window.location.reload();
+                                            }}
+                                        >
+                                            Wallpaper
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline-secondary"
+                                            className="flex-fill"
+                                            title="Download file"
+                                            href={`${apiUrl}/api/media/${m._id}/file?download=1`}
+                                        >
+                                            <FaDownload />
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline-danger"
+                                            className="flex-fill"
+                                            onClick={() => handleDelete(m._id)}
+                                        >
+                                            <FaTrash />
+                                        </Button>
+                                    </div>
                                 </Card.Body>
                             </Card>
                         </Col>
                     ))}
                 </Row>
             )}
+
+            <Modal show={!!preview} onHide={() => setPreview(null)} centered size="lg">
+                <Modal.Header closeButton>
+                    <Modal.Title className="small text-truncate">{preview?.filename}</Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="text-center">
+                    {preview && isImage(preview) ? (
+                        <>
+                            <img
+                                src={`${apiUrl}/api/media/${preview._id}/file`}
+                                alt={preview.filename}
+                                style={{ maxWidth: "100%", maxHeight: "70vh", borderRadius: 8 }}
+                            />
+                            <div className="mt-2">
+                                <Button
+                                    size="sm"
+                                    variant="outline-primary"
+                                    href={`${apiUrl}/api/media/${preview._id}/file?download=1`}
+                                >
+                                    <FaDownload className="me-1" /> Download
+                                </Button>
+                            </div>
+                        </>
+                    ) : preview ? (
+                        <div>
+                            <p className="text-muted">{preview.mimeType} — {(preview.size / 1024).toFixed(1)} KB</p>
+                            <Button
+                                variant="primary"
+                                href={`${apiUrl}/api/media/${preview._id}/file`}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                Open / Download file
+                            </Button>
+                        </div>
+                    ) : null}
+                </Modal.Body>
+            </Modal>
         </AppLayout>
     );
 }

@@ -14,6 +14,7 @@ const BACKDROPS = [
     { value: "spring", label: "Spring", swatch: "linear-gradient(135deg,#14503f,#f9a8d4)" },
     { value: "summer", label: "Summer", swatch: "linear-gradient(135deg,#0e4f5c,#fbbf24)" },
     { value: "autumn", label: "Autumn", swatch: "linear-gradient(135deg,#4a2208,#ea580c)" },
+    { value: "custom", label: "Custom photo", swatch: "linear-gradient(135deg,#334155,#94a3b8)" },
 ];
 
 function SettingsPage({ theme, onToggleTheme, backdrop, onBackdropChange }) {
@@ -52,6 +53,7 @@ function SettingsPage({ theme, onToggleTheme, backdrop, onBackdropChange }) {
                 </div>
                 <Form.Text className="text-muted d-block mt-2">
                     Christmas uses your uploaded holiday photo; the others are built-in color themes.
+                    "Custom photo" uses any image from the Media Library — click Wallpaper on a file there to set it.
                 </Form.Text>
             </div>
         </AppLayout>
