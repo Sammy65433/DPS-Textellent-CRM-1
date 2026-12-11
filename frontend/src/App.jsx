@@ -330,6 +330,7 @@ function App() {
                 onToggleTheme={toggleTheme}
                 alert={alert}
                 contacts={contacts}
+                emails={emails}
                 selectedContact={selectedContact}
                 emailMessages={emailMessages}
                 loadingEmails={loadingEmails}

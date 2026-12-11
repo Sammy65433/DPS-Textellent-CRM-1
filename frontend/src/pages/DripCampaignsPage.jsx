@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
-import { fetchDripCampaigns, createDripCampaign, deleteDripCampaign, enrollDripCampaign, generateCampaignCopy, fetchTemplates } from "../api/api";
+import { fetchDripCampaigns, createDripCampaign, updateDripCampaign, deleteDripCampaign, enrollDripCampaign, generateCampaignCopy, fetchTemplates } from "../api/api";
 
 function DripCampaignsPage({ theme, onToggleTheme, alert, contacts = [] }) {
     const [drips, setDrips] = useState([]);
@@ -17,6 +17,8 @@ function DripCampaignsPage({ theme, onToggleTheme, alert, contacts = [] }) {
     const [aiLoading, setAiLoading] = useState(false);
     const [aiStepIdx, setAiStepIdx] = useState(0);
     const [aiMessage, setAiMessage] = useState("");
+    const [editingDrip, setEditingDrip] = useState(null);
+    const [expandedId, setExpandedId] = useState(null);
 
     async function load() {
         setLoading(true);
@@ -66,25 +68,68 @@ function DripCampaignsPage({ theme, onToggleTheme, alert, contacts = [] }) {
         }
     }
 
+    function resetForm() {
+        setName("");
+        setSteps([{ delayDays: 0, subject: "", body: "" }]);
+        setSelectedContacts([]);
+        setEditingDrip(null);
+    }
+
+    function startEdit(drip) {
+        setEditingDrip(drip);
+        setName(drip.name || "");
+        setSteps(
+            (drip.steps || []).map((s) => ({
+                delayDays: s.delayDays ?? 0,
+                subject: s.subject || "",
+                body: s.body || "",
+            }))
+        );
+        setSelectedContacts((drip.contactIds || []).map((id) => String(id)));
+        setAiMessage("");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     async function handleCreate(e) {
         e.preventDefault();
         if (!name.trim() || steps.length === 0) return;
         setCreating(true);
         setError("");
         try {
-            const drip = await createDripCampaign({ name: name.trim(), steps, contactIds: selectedContacts, status: "active" });
-            // enroll
-            if (selectedContacts.length > 0) {
-                await enrollDripCampaign(drip._id, selectedContacts);
+            if (editingDrip) {
+                await updateDripCampaign(editingDrip._id, {
+                    name: name.trim(),
+                    steps,
+                    contactIds: selectedContacts,
+                    status: editingDrip.status === "paused" ? "paused" : "active",
+                });
+                // Enroll any newly added contacts; existing enrollments are skipped as duplicates.
+                if (selectedContacts.length > 0) {
+                    await enrollDripCampaign(editingDrip._id, selectedContacts);
+                }
+            } else {
+                const drip = await createDripCampaign({ name: name.trim(), steps, contactIds: selectedContacts, status: "active" });
+                // enroll
+                if (selectedContacts.length > 0) {
+                    await enrollDripCampaign(drip._id, selectedContacts);
+                }
             }
-            setName("");
-            setSteps([{ delayDays: 0, subject: "", body: "" }]);
-            setSelectedContacts([]);
+            resetForm();
             await load();
         } catch (e) {
-            setError(e.message || "Failed to create drip campaign.");
+            setError(e.message || "Failed to save drip campaign.");
         } finally {
             setCreating(false);
+        }
+    }
+
+    async function handleToggleStatus(drip) {
+        const next = drip.status === "active" ? "paused" : "active";
+        try {
+            await updateDripCampaign(drip._id, { status: next });
+            await load();
+        } catch (e) {
+            setError(e.message || "Failed to update status.");
         }
     }
 
@@ -107,7 +152,14 @@ function DripCampaignsPage({ theme, onToggleTheme, alert, contacts = [] }) {
             <Row className="g-4">
                 <Col md={5}>
                     <Card className="crm-card border-0">
-                        <Card.Header className="card-header-clean">Create Drip Campaign</Card.Header>
+                        <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
+                            <span>{editingDrip ? `Edit: ${editingDrip.name}` : "Create Drip Campaign"}</span>
+                            {editingDrip && (
+                                <Button size="sm" variant="outline-secondary" onClick={resetForm}>
+                                    Cancel edit
+                                </Button>
+                            )}
+                        </Card.Header>
                         <Card.Body>
                             <Form onSubmit={handleCreate}>
                                 <Form.Control
@@ -225,7 +277,7 @@ function DripCampaignsPage({ theme, onToggleTheme, alert, contacts = [] }) {
                                 </Button>
 
                                 <Button type="submit" variant="success" className="w-100" disabled={creating}>
-                                    {creating ? "Creating..." : "Create & Enroll"}
+                                    {creating ? "Saving..." : editingDrip ? "Save Changes" : "Create & Enroll"}
                                 </Button>
                             </Form>
                         </Card.Body>
@@ -244,21 +296,61 @@ function DripCampaignsPage({ theme, onToggleTheme, alert, contacts = [] }) {
                             ) : drips.length === 0 ? (
                                 <p className="text-muted">No drip campaigns yet.</p>
                             ) : (
-                                drips.map((d) => (
-                                    <div key={d._id} className="border rounded p-3 mb-2">
-                                        <div className="d-flex justify-content-between align-items-start">
-                                            <div>
-                                                <strong>{d.name}</strong>
-                                                <div className="small text-muted">
-                                                    {d.steps.length} step(s) · {d.contactIds?.length || 0} contacts · {d.status}
+                                drips.map((d) => {
+                                    const enrolledNames = (d.contactIds || [])
+                                        .map((id) => contacts.find((c) => String(c._id) === String(id)))
+                                        .filter(Boolean)
+                                        .map((c) => `${c.firstName || ""} ${c.lastName || ""}`.trim())
+                                        .filter(Boolean);
+                                    const expanded = expandedId === d._id;
+                                    return (
+                                        <div key={d._id} className="border rounded p-3 mb-2">
+                                            <div className="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <strong>{d.name}</strong>
+                                                    <div className="small text-muted">
+                                                        {d.steps.length} step(s) · {d.contactIds?.length || 0} contacts · {d.status}
+                                                        {enrolledNames.length > 0 && ` · ${enrolledNames.slice(0, 3).join(", ")}${enrolledNames.length > 3 ? "…" : ""}`}
+                                                    </div>
+                                                </div>
+                                                <div className="d-flex gap-1 flex-wrap">
+                                                    <Button
+                                                        size="sm"
+                                                        variant={expanded ? "secondary" : "outline-secondary"}
+                                                        onClick={() => setExpandedId(expanded ? null : d._id)}
+                                                    >
+                                                        {expanded ? "Hide" : "View"}
+                                                    </Button>
+                                                    <Button size="sm" variant="outline-primary" onClick={() => startEdit(d)}>
+                                                        Edit
+                                                    </Button>
+                                                    {(d.status === "active" || d.status === "paused") && (
+                                                        <Button size="sm" variant="outline-warning" onClick={() => handleToggleStatus(d)}>
+                                                            {d.status === "active" ? "Pause" : "Resume"}
+                                                        </Button>
+                                                    )}
+                                                    <Button size="sm" variant="outline-danger" onClick={() => handleDelete(d._id)}>
+                                                        Delete
+                                                    </Button>
                                                 </div>
                                             </div>
-                                            <Button size="sm" variant="outline-danger" onClick={() => handleDelete(d._id)}>
-                                                Delete
-                                            </Button>
+                                            {expanded && (
+                                                <div className="mt-2 pt-2 border-top">
+                                                    {(d.steps || []).map((step, idx) => (
+                                                        <div key={idx} className="mb-2 small">
+                                                            <strong>
+                                                                Step {idx + 1}
+                                                                {step.delayDays ? ` (sends ${step.delayDays} day${step.delayDays === 1 ? "" : "s"} after previous)` : " (sends immediately)"}
+                                                            </strong>
+                                                            {step.subject && <div>Subject: {step.subject}</div>}
+                                                            <div style={{ whiteSpace: "pre-wrap" }}>{step.body}</div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
-                                    </div>
-                                ))
+                                    );
+                                })
                             )}
                         </Card.Body>
                     </Card>

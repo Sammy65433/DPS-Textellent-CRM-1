@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Card, Col, Row, Spinner } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Col, ListGroup, Row, Spinner } from "react-bootstrap";
 import { FaTrash } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
@@ -16,6 +16,7 @@ function EmailsPage({
     onToggleTheme,
     alert,
     contacts,
+    emails = [],
     selectedContact,
     emailMessages,
     loadingEmails,
@@ -39,6 +40,21 @@ function EmailsPage({
     const [inviteFeedback, setInviteFeedback] = useState(null);
     const navigate = useNavigate();
     const location = useLocation();
+
+    const recentEmails = useMemo(
+        () =>
+            [...emails]
+                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                .slice(0, 10),
+        [emails]
+    );
+
+    function openEmailContact(email) {
+        const contact = email.contactId;
+        if (contact && contact._id && onSelectContact) {
+            onSelectContact(contact);
+        }
+    }
 
     useEffect(() => {
         const templateId = location.state?.templateId;
@@ -155,6 +171,52 @@ function EmailsPage({
                         {inviteFeedback.message}
                     </Alert>
                 )}
+
+                <Card className="crm-card border-0 mb-3" data-tour="emails-recent">
+                    <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
+                        <span>Recent Emails</span>
+                        <Badge bg="secondary">{recentEmails.length}</Badge>
+                    </Card.Header>
+                    <ListGroup variant="flush" style={{ maxHeight: "280px", overflowY: "auto" }}>
+                        {recentEmails.length === 0 ? (
+                            <ListGroup.Item>No emails yet.</ListGroup.Item>
+                        ) : (
+                            recentEmails.map((email) => {
+                                const contact = email.contactId;
+                                const clickable = !!(contact && contact._id);
+                                return (
+                                    <ListGroup.Item
+                                        key={email._id}
+                                        onClick={() => openEmailContact(email)}
+                                        style={clickable ? { cursor: "pointer" } : undefined}
+                                    >
+                                        <div className="d-flex justify-content-between align-items-start gap-2">
+                                            <div className="flex-grow-1">
+                                                <div className="fw-semibold">{email.toEmail}</div>
+                                                <div>{email.subject}</div>
+                                                <small className="text-muted">
+                                                    email • {new Date(email.createdAt).toLocaleString()}
+                                                </small>
+                                            </div>
+                                            <Button
+                                                size="sm"
+                                                variant="outline-danger"
+                                                className="py-0 px-2"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onDeleteEmail?.(email._id);
+                                                }}
+                                                title="Delete"
+                                            >
+                                                ×
+                                            </Button>
+                                        </div>
+                                    </ListGroup.Item>
+                                );
+                            })
+                        )}
+                    </ListGroup>
+                </Card>
 
                 <Row className="g-4">
                     <Col md={12} className="contacts-column-compact">

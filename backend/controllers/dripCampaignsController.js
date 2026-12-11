@@ -117,9 +117,14 @@ export async function processDripEnrollments() {
     const due = await DripEnrollment.find({ status: "active", nextSendAt: { $lte: now } });
     for (const enr of due) {
       const drip = await DripCampaign.findById(enr.dripId);
-      if (!drip || drip.status !== "active") {
+      if (!drip) {
         enr.status = "cancelled";
         await enr.save();
+        continue;
+      }
+      // Paused/draft campaigns keep their enrollments queued; they resume
+      // sending when the campaign is activated again.
+      if (drip.status !== "active") {
         continue;
       }
       const step = drip.steps[enr.currentStep];

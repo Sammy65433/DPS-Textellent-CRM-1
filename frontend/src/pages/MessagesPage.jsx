@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Col, Form, ListGroup, Row, Spinner } from "react-bootstrap";
 import { FaSearch, FaTimes } from "react-icons/fa";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
@@ -25,6 +25,21 @@ function MessagesPage({
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
 
+    const recentMessages = useMemo(
+        () =>
+            [...messages]
+                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                .slice(0, 10),
+        [messages]
+    );
+
+    function openMessageContact(msg) {
+        const contact = msg.contactId;
+        if (contact && contact._id && onSelectContact) {
+            onSelectContact(contact);
+        }
+    }
+
     const filteredContacts = useMemo(() => {
         const q = search.toLowerCase().trim();
         return contacts.filter((c) => {
@@ -45,6 +60,63 @@ function MessagesPage({
         <AppLayout theme={theme} onToggleTheme={onToggleTheme}>
             <PageHeader title="Messages" subtitle="View and send SMS conversations with contacts." />
             {alert && <Alert variant={alert.variant}>{alert.message}</Alert>}
+
+            <Card className="crm-card border-0 mb-3" data-tour="messages-recent">
+                <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
+                    <span>Recent Messages</span>
+                    <Badge bg="secondary">{recentMessages.length}</Badge>
+                </Card.Header>
+                <ListGroup variant="flush" style={{ maxHeight: "280px", overflowY: "auto" }}>
+                    {recentMessages.length === 0 ? (
+                        <ListGroup.Item>No messages yet.</ListGroup.Item>
+                    ) : (
+                        recentMessages.map((msg) => {
+                            const contact = msg.contactId;
+                            const clickable = !!(contact && contact._id);
+                            return (
+                                <ListGroup.Item
+                                    key={msg._id}
+                                    onClick={() => openMessageContact(msg)}
+                                    style={clickable ? { cursor: "pointer" } : undefined}
+                                >
+                                    <div className="d-flex justify-content-between align-items-start gap-2">
+                                        <div className="flex-grow-1">
+                                            <div className="d-flex align-items-center gap-2">
+                                                <span className="fw-semibold">
+                                                    {contact?.firstName
+                                                        ? `${contact.firstName} ${contact.lastName || ""}`
+                                                        : msg.direction === "inbound"
+                                                          ? msg.fromPhone
+                                                          : msg.toPhone}
+                                                </span>
+                                                <Badge bg={msg.direction === "inbound" ? "info" : "primary"}>
+                                                    {msg.direction}
+                                                </Badge>
+                                            </div>
+                                            <div style={{ overflowWrap: "anywhere" }}>{msg.body}</div>
+                                            <small className="text-muted">
+                                                {new Date(msg.createdAt).toLocaleString()}
+                                            </small>
+                                        </div>
+                                        <Button
+                                            size="sm"
+                                            variant="outline-danger"
+                                            className="py-0 px-2"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onDeleteMessage?.(msg._id);
+                                            }}
+                                            title="Delete"
+                                        >
+                                            ×
+                                        </Button>
+                                    </div>
+                                </ListGroup.Item>
+                            );
+                        })
+                    )}
+                </ListGroup>
+            </Card>
 
             <Row className="g-3">
                 {/* Left: conversation list */}
