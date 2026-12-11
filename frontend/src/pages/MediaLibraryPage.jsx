@@ -27,19 +27,59 @@ function MediaLibraryPage({ theme, onToggleTheme, alert }) {
 
     useEffect(() => { load(); }, []);
 
+    // Downscale large photos before upload so they stay MMS-friendly
+    // (carriers cap attachments ~5MB) and MongoDB-friendly (<12MB).
+    // PNGs keep their type (logos need transparency); JPEG/WebP → JPEG q0.85.
+    async function prepareFile(file) {
+        const isResizable =
+            /^image\/(jpeg|png|webp)$/i.test(file.type || "") &&
+            file.size > 1.5 * 1024 * 1024;
+        if (!isResizable) return file;
+
+        try {
+            const bitmap = await createImageBitmap(file);
+            const maxDim = 2048;
+            const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+            if (scale >= 1) {
+                bitmap.close();
+                return file;
+            }
+            const w = Math.round(bitmap.width * scale);
+            const h = Math.round(bitmap.height * scale);
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
+            bitmap.close();
+
+            const keepPng = file.type === "image/png";
+            const blob = await new Promise((resolve) =>
+                canvas.toBlob(resolve, keepPng ? "image/png" : "image/jpeg", 0.85)
+            );
+            if (!blob || blob.size >= file.size) return file;
+
+            const ext = keepPng ? ".png" : ".jpg";
+            const name = file.name.replace(/\.[^.]+$/, "") + ext;
+            return new File([blob], name, { type: blob.type });
+        } catch {
+            return file;
+        }
+    }
+
     async function handleUpload(event) {
         const file = event.target.files?.[0];
         if (!file) return;
         setUploading(true);
         setError("");
         try {
+            const prepared = await prepareFile(file);
             const reader = new FileReader();
             const base64 = await new Promise((resolve, reject) => {
                 reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
                 reader.onerror = reject;
-                reader.readAsDataURL(file);
+                reader.readAsDataURL(prepared);
             });
-            await uploadMedia(file.name, file.type || "application/octet-stream", base64);
+            await uploadMedia(prepared.name, prepared.type || "application/octet-stream", base64);
             await load();
         } catch (e) {
             setError(e.message || "Upload failed.");
@@ -100,6 +140,10 @@ function MediaLibraryPage({ theme, onToggleTheme, alert }) {
                     />
                 </label>
             </div>
+            <p className="text-muted small mb-3">
+                Photos over ~1.5MB are automatically resized to 2048px so they work as text (MMS)
+                attachments and in email campaigns. Max file size 12MB.
+            </p>
 
             {loading ? (
                 <Spinner animation="border" />

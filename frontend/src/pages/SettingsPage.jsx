@@ -5,6 +5,10 @@ import { Form } from "react-bootstrap";
 const BACKDROPS = [
     { value: "default", label: "Default", swatch: "linear-gradient(135deg,#0f5c54,#146d73)" },
     { value: "christmas", label: "Christmas", swatch: "linear-gradient(135deg,#7f1d1d,#b91c1c)" },
+    { value: "christmas2", label: "Christmas 2", swatch: "linear-gradient(135deg,#14532d,#166534)" },
+    { value: "valentine", label: "Valentine's", swatch: "linear-gradient(135deg,#4c0519,#be123c)" },
+    { value: "memorialday", label: "Memorial Day", swatch: "linear-gradient(135deg,#14532d,#3f6212)" },
+    { value: "july4th", label: "July 4th", swatch: "linear-gradient(135deg,#1e3a8a,#dc2626)" },
     { value: "halloween", label: "Halloween", swatch: "linear-gradient(135deg,#3d1230,#ff7a18)" },
     { value: "winter", label: "Winter", swatch: "linear-gradient(135deg,#0b1e3a,#7dd3fc)" },
     { value: "spring", label: "Spring", swatch: "linear-gradient(135deg,#14503f,#f9a8d4)" },
