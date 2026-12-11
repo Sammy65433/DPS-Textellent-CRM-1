@@ -8,12 +8,19 @@ import {
   deleteMessagesByContact,
 } from "../controllers/messagesController.js";
 import { requireAuth, requireStaff } from "../middleware/authMiddleware.js";
+import { validateTwilioSignature } from "../middleware/twilioWebhook.js";
 
 const router = express.Router();
 
-// Twilio cannot use a CRM staff JWT. Verify its signature before enabling
-// this endpoint publicly. Do not configure Twilio to call it yet.
-router.post("/webhook", receiveMessage);
+// Twilio posts application/x-www-form-urlencoded payloads, not JSON, and
+// cannot use a CRM staff JWT. The signature middleware verifies the request
+// really came from Twilio before the controller stores anything.
+router.post(
+  "/webhook",
+  express.urlencoded({ extended: false }),
+  validateTwilioSignature,
+  receiveMessage
+);
 
 router.use(requireAuth, requireStaff);
 

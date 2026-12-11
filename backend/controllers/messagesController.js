@@ -198,7 +198,65 @@ export async function deleteMessagesByContact(req, res) {
   }
 }
 
-// Do not accept inbound webhooks until Twilio signature verification is added.
-export function receiveMessage(_req, res) {
-  return res.status(503).send("Inbound SMS is not configured.");
+const EMPTY_TWIML = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
+
+function sendEmptyTwiml(res) {
+  return res.type("text/xml").send(EMPTY_TWIML);
+}
+
+// Contacts store digits only (7-15 chars, no +). Twilio sends E.164 like
+// +19735551234, so match on the full digit string or the last 10 digits
+// (covers US numbers stored without the country code).
+async function findContactByPhone(fromDigits) {
+  const candidates = [...new Set([fromDigits, fromDigits.slice(-10)])].filter(
+    (p) => /^\d{7,15}$/.test(p)
+  );
+
+  if (!candidates.length) return null;
+
+  return Contact.findOne({
+    userId: DPS_SCOPE,
+    phone: { $in: candidates },
+  });
+}
+
+export async function receiveMessage(req, res) {
+  const params = req.body ?? {};
+  const messageSid = String(params.MessageSid || "").trim();
+  const from = String(params.From || "").replace(/\D/g, "");
+  const to = String(params.To || "").replace(/\D/g, "");
+  const text = String(params.Body ?? "").trim();
+
+  if (!messageSid || !from || !to) {
+    return sendEmptyTwiml(res);
+  }
+
+  try {
+    const duplicate = await Message.findOne({
+      userId: DPS_SCOPE,
+      twilioSid: messageSid,
+    });
+
+    if (duplicate) {
+      return sendEmptyTwiml(res);
+    }
+
+    const contact = await findContactByPhone(from);
+
+    await Message.create({
+      userId: DPS_SCOPE,
+      contactId: contact?._id ?? null,
+      toPhone: to,
+      fromPhone: from,
+      body: text || "[Media message]",
+      direction: "inbound",
+      status: "received",
+      twilioSid: messageSid,
+    });
+
+    return sendEmptyTwiml(res);
+  } catch (error) {
+    console.error("Inbound SMS failed:", error);
+    return res.status(500).type("text/xml").send(EMPTY_TWIML);
+  }
 }
