@@ -1,6 +1,8 @@
 import Contact from "../models/Contact.js";
 import AutoResponder from "../models/AutoResponder.js";
+import Message from "../models/Message.js";
 import { Resend } from "resend";
+import { sendSms } from "./twilioService.js";
 import { logAudit } from "./auditLog.js";
 
 const DPS_SCOPE = "user123";
@@ -9,6 +11,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const DEFAULT_BIRTHDAY_BODY = (name) =>
   `Happy Birthday, ${name}!\n\nWishing you a wonderful day and a great year ahead. Thank you for being part of the DPS Professional Tax Services family.\n\nIf there's anything we can help you with this year — taxes, notary, real estate, or anything else — just reply to this email or call (973) 327-2340.\n\nWarmly,\nDPS Professional Tax Services\n1811 Springfield Ave, Maplewood, NJ 07040`;
+
+const DEFAULT_BIRTHDAY_SMS = (name) =>
+  `Happy Birthday, ${name}! 🎉 Wishing you a wonderful year ahead from all of us at DPS Professional Tax Services. Questions? Call (973) 327-2340.`;
+
+function hasEmailProvider() {
+  return !!process.env.RESEND_API_KEY;
+}
+
+function hasSmsProvider() {
+  return !!(
+    process.env.TWILIO_ACCOUNT_SID &&
+    process.env.TWILIO_AUTH_TOKEN &&
+    process.env.TWILIO_PHONE_NUMBER
+  );
+}
 
 async function getBirthdayConfig() {
   try {
@@ -26,7 +43,7 @@ function birthdaySendHour(config) {
   return 9;
 }
 
-function personalizeBirthday(text, contact) {
+export function personalizeBirthday(text, contact) {
   const firstName = contact.firstName || "";
   const lastName = contact.lastName || "";
   const fullName = `${firstName} ${lastName}`.trim() || contact.name || "friend";
@@ -39,13 +56,29 @@ function personalizeBirthday(text, contact) {
 }
 
 export async function runBirthdayTick() {
-  if (!process.env.RESEND_API_KEY) return { sent: 0, reason: "no api key" };
+  const canEmail = hasEmailProvider();
+  const canSms = hasSmsProvider();
+  if (!canEmail && !canSms) {
+    return { sent: 0, reason: "no providers configured" };
+  }
 
-  const resend = new Resend(process.env.RESEND_API_KEY);
+  const resend = canEmail ? new Resend(process.env.RESEND_API_KEY) : null;
   const config = await getBirthdayConfig();
-  const customBody = config?.active
+  const isActive = !!config?.active;
+
+  // Legacy behavior: an inactive/missing config still sends the default
+  // email. When active, the saved channels/messages/send-time take over.
+  const channels =
+    isActive && ["sms", "email", "both"].includes(config.channels)
+      ? config.channels
+      : "email";
+  const customEmail = isActive
     ? (config.emailMessage || config.message || "").trim()
     : "";
+  const customSms = isActive
+    ? (config.smsMessage || config.message || "").trim()
+    : "";
+
   const now = new Date();
   const etDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/New_York",
@@ -55,7 +88,7 @@ export async function runBirthdayTick() {
   const contacts = await Contact.find({
     userId: DPS_SCOPE,
     birthday: { $ne: null },
-    email: { $ne: "" },
+    $or: [{ email: { $regex: /.+/ } }, { phone: { $regex: /.+/ } }],
   });
 
   let sent = 0;
@@ -66,25 +99,62 @@ export async function runBirthdayTick() {
     if (contact.lastBirthdaySentDate === etDate) continue;
 
     const name = contact.firstName || contact.name || "friend";
-    const body = customBody
-      ? personalizeBirthday(customBody, contact)
-      : DEFAULT_BIRTHDAY_BODY(name);
+    const wantsEmail =
+      canEmail && (channels === "email" || channels === "both") && !!contact.email;
+    const wantsSms =
+      canSms && (channels === "sms" || channels === "both") && !!contact.phone;
+    if (!wantsEmail && !wantsSms) continue;
 
-    try {
-      await resend.emails.send({
-        from: "DPS CRM <appointments@dpstaxpro.com>",
-        to: contact.email,
-        subject: `Happy Birthday, ${name}! 🎂`,
-        text: body,
-      });
+    let delivered = false;
 
+    if (wantsEmail) {
+      const body = customEmail
+        ? personalizeBirthday(customEmail, contact)
+        : DEFAULT_BIRTHDAY_BODY(name);
+
+      try {
+        await resend.emails.send({
+          from: "DPS CRM <appointments@dpstaxpro.com>",
+          to: contact.email,
+          subject: `Happy Birthday, ${name}! 🎂`,
+          text: body,
+        });
+        delivered = true;
+        console.log("Birthday email sent to", contact.email);
+      } catch (emailError) {
+        console.error("Birthday email failed for", contact.email, emailError);
+      }
+    }
+
+    if (wantsSms) {
+      const body = customSms
+        ? personalizeBirthday(customSms, contact)
+        : DEFAULT_BIRTHDAY_SMS(name);
+
+      try {
+        const twilioMessage = await sendSms(contact.phone, body);
+        await Message.create({
+          userId: DPS_SCOPE,
+          contactId: contact._id,
+          toPhone: contact.phone,
+          fromPhone: process.env.TWILIO_PHONE_NUMBER || "",
+          body,
+          direction: "outbound",
+          status: twilioMessage.status || "sent",
+          twilioSid: twilioMessage.sid,
+        });
+        delivered = true;
+        console.log("Birthday SMS sent to", contact.phone);
+      } catch (smsError) {
+        console.error("Birthday SMS failed for", contact.phone, smsError?.message || smsError);
+      }
+    }
+
+    if (delivered) {
       contact.lastBirthdaySentDate = etDate;
       await contact.save();
       sent += 1;
       await sleep(SEND_GAP_MS);
-      console.log("Birthday email sent to", contact.email);
-    } catch (emailError) {
-      console.error("Birthday email failed for", contact.email, emailError);
     }
   }
 
@@ -93,7 +163,7 @@ export async function runBirthdayTick() {
       staffEmail: "scheduler",
       action: "birthday.tick",
       targetType: "contacts",
-      details: `${sent} birthday email(s) sent on ${etDate}`,
+      details: `${sent} birthday greeting(s) sent on ${etDate}`,
     });
   }
 
@@ -101,8 +171,8 @@ export async function runBirthdayTick() {
 }
 
 export const startBirthdayScheduler = () => {
-  if (!process.env.RESEND_API_KEY) {
-    console.log("Birthday scheduler disabled: RESEND_API_KEY missing.");
+  if (!hasEmailProvider() && !hasSmsProvider()) {
+    console.log("Birthday scheduler disabled: no email or SMS provider configured.");
     return;
   }
 

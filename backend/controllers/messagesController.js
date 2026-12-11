@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { sendSms } from "../services/twilioService.js";
+import { maybeSendSmsAutoReply } from "../services/autoReply.js";
 import { logAudit } from "../services/auditLog.js";
 import Message from "../models/Message.js";
 import Contact from "../models/Contact.js";
@@ -253,6 +254,16 @@ export async function receiveMessage(req, res) {
       status: "received",
       twilioSid: messageSid,
     });
+
+    console.log(
+      "Inbound SMS stored:",
+      messageSid,
+      "from",
+      from,
+      contact ? `contact ${contact._id}` : "no matching contact"
+    );
+
+    await maybeSendSmsAutoReply({ contact, from, to, body: text });
 
     return sendEmptyTwiml(res);
   } catch (error) {

@@ -187,7 +187,7 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
                     </Row>
 
                     <p className="small text-muted mt-3" data-tour="automations-delivery-note">
-                        <strong>Current delivery status:</strong> Out-of-office and after-hours settings are saved, but automatic replies are not sent until inbound SMS/email processing is connected. Birthday greetings currently send a fixed email through the daily scheduler around 9 AM ET; the editable channel, message, and send-time settings are saved for future delivery support. SMS requires a configured Twilio account and does not send while in mock mode.
+                        <strong>Current delivery status:</strong> Out-of-office and after-hours SMS auto-replies send automatically when someone texts the Twilio number during the configured window; replies appear in the contact's conversation. Birthday greetings run on the daily scheduler — with the toggle off they send the default email, and when active they follow the selected channels, messages, and send time. SMS requires a configured Twilio account and does not send while in mock mode.
                     </p>
                 </>
             )}

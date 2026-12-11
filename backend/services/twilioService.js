@@ -13,6 +13,17 @@ if (!isMock) {
   );
 }
 
+// CRM contacts store digits only (7-15 chars, no +). Twilio requires E.164.
+function toE164(phone) {
+  const raw = String(phone || "").trim();
+  if (!raw) return raw;
+  if (raw.startsWith("+")) return raw;
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return raw;
+  if (digits.length === 10) return `+1${digits}`;
+  return `+${digits}`;
+}
+
 export const sendSms = async (to, body) => {
   if (isMock) {
     console.log("MOCK SMS sent:", { to, body });
@@ -25,7 +36,7 @@ export const sendSms = async (to, body) => {
 
   return await client.messages.create({
     body,
-    from: process.env.TWILIO_PHONE_NUMBER,
-    to,
+    from: toE164(process.env.TWILIO_PHONE_NUMBER),
+    to: toE164(to),
   });
 };
