@@ -38,6 +38,10 @@ const messageSchema = new mongoose.Schema(
             type: String,
             default: null,
         },
+        mediaIds: {
+            type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Media" }],
+            default: [],
+        },
     },
     { timestamps: true }
 );

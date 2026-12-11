@@ -24,9 +24,11 @@ function toE164(phone) {
   return `+${digits}`;
 }
 
-export const sendSms = async (to, body) => {
+export const sendSms = async (to, body, mediaUrls = []) => {
+  const urls = (Array.isArray(mediaUrls) ? mediaUrls : []).filter(Boolean).slice(0, 10);
+
   if (isMock) {
-    console.log("MOCK SMS sent:", { to, body });
+    console.log("MOCK SMS sent:", { to, body, mediaUrls: urls });
 
     return {
       sid: `mock-${Date.now()}`,
@@ -35,8 +37,9 @@ export const sendSms = async (to, body) => {
   }
 
   return await client.messages.create({
-    body,
+    body: body || " ",
     from: toE164(process.env.TWILIO_PHONE_NUMBER),
     to: toE164(to),
+    ...(urls.length ? { mediaUrl: urls } : {}),
   });
 };

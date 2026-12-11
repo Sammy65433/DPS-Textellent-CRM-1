@@ -10,8 +10,10 @@ export async function uploadMedia(req, res) {
   }
   try {
     const buffer = Buffer.from(data, "base64");
-    if (buffer.length > 5 * 1024 * 1024) {
-      return res.status(413).json({ error: "File too large (max 5MB)." });
+    // MongoDB documents cap at 16MB — keep files under 12MB so the stored
+    // Buffer always fits.
+    if (buffer.length > 12 * 1024 * 1024) {
+      return res.status(413).json({ error: "File too large (max 12MB)." });
     }
     const media = await Media.create({
       userId: DPS_SCOPE,

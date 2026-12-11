@@ -1,7 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, Badge, Spinner, Form, Button } from "react-bootstrap";
-import { FaPaperPlane, FaTrash, FaMagic } from "react-icons/fa";
-import { getSmartReplies } from "../api/api";
+import { FaPaperPlane, FaTrash, FaMagic, FaImage } from "react-icons/fa";
+import { getSmartReplies, fetchMedia } from "../api/api";
+
+const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const MAX_ATTACHMENTS = 5;
+
+function isImageMedia(m) {
+    if (m?.mimeType?.startsWith("image/")) return true;
+    return /\.(png|jpe?g|gif|webp)$/i.test(m?.filename || "");
+}
+
+function mediaIdOf(item) {
+    return typeof item === "string" ? item : item?._id;
+}
 
 function ConversationPanel({
     selectedContact,
@@ -17,6 +29,13 @@ function ConversationPanel({
     const [smartReplies, setSmartReplies] = useState([]);
     const [loadingReplies, setLoadingReplies] = useState(false);
     const [sentMsg, setSentMsg] = useState("");
+    const [mediaItems, setMediaItems] = useState([]);
+
+    useEffect(() => {
+        fetchMedia()
+            .then((data) => setMediaItems((Array.isArray(data) ? data : []).filter(isImageMedia)))
+            .catch(() => setMediaItems([]));
+    }, []);
 
     async function loadSmartReplies() {
         if (!selectedContact) return;
@@ -76,6 +95,32 @@ function ConversationPanel({
                                     className={`message-bubble ${msg.direction === "outbound" ? "outbound" : "inbound"
                                         }`}
                                 >
+                                    {Array.isArray(msg.mediaIds) && msg.mediaIds.length > 0 && (
+                                        <div className="d-flex flex-wrap gap-1 mb-1">
+                                            {msg.mediaIds.map((item) => {
+                                                const id = mediaIdOf(item);
+                                                return id ? (
+                                                    <a
+                                                        key={id}
+                                                        href={`${API_URL}/api/media/${id}/file`}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                    >
+                                                        <img
+                                                            src={`${API_URL}/api/media/${id}/file`}
+                                                            alt={item?.filename || "attachment"}
+                                                            style={{
+                                                                width: 120,
+                                                                height: 120,
+                                                                objectFit: "cover",
+                                                                borderRadius: 8,
+                                                            }}
+                                                        />
+                                                    </a>
+                                                ) : null;
+                                            })}
+                                        </div>
+                                    )}
                                     <div className="message-text">{msg.body}</div>
                                     <div className="message-meta d-flex justify-content-between align-items-center">
                                         <span>
@@ -158,11 +203,61 @@ function ConversationPanel({
                         ))}
                     </Form.Select>
 
+                    {mediaItems.length > 0 && (
+                        <div className="mb-2">
+                            <div className="small text-muted mb-1 d-flex align-items-center gap-1">
+                                <FaImage /> Attach photo (MMS)
+                                {(messageForm.mediaIds?.length || 0) > 0 && (
+                                    <span className="text-primary">
+                                        — {(messageForm.mediaIds?.length || 0)}/{MAX_ATTACHMENTS} selected
+                                    </span>
+                                )}
+                            </div>
+                            <div
+                                className="d-flex gap-1 overflow-auto pb-1"
+                                style={{ maxHeight: 76 }}
+                            >
+                                {mediaItems.map((m) => {
+                                    const attached = (messageForm.mediaIds || []).includes(m._id);
+                                    const limitReached =
+                                        !attached && (messageForm.mediaIds?.length || 0) >= MAX_ATTACHMENTS;
+                                    return (
+                                        <img
+                                            key={m._id}
+                                            src={`${API_URL}/api/media/${m._id}/file`}
+                                            alt={m.filename}
+                                            title={m.filename}
+                                            onClick={() => {
+                                                if (limitReached) return;
+                                                setMessageForm((prev) => ({
+                                                    ...prev,
+                                                    mediaIds: attached
+                                                        ? (prev.mediaIds || []).filter((id) => id !== m._id)
+                                                        : [...(prev.mediaIds || []), m._id],
+                                                }));
+                                            }}
+                                            style={{
+                                                width: 64,
+                                                height: 64,
+                                                objectFit: "cover",
+                                                borderRadius: 8,
+                                                cursor: limitReached ? "not-allowed" : "pointer",
+                                                opacity: attached ? 1 : limitReached ? 0.4 : 0.75,
+                                                outline: attached ? "2px solid #0d6efd" : "none",
+                                                flexShrink: 0,
+                                            }}
+                                        />
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
                     <Form.Control
                         as="textarea"
                         rows={3}
                         className="message-textarea-compact"
-                        placeholder="Type your message"
+                        placeholder="Type your message (or attach a photo)"
                         value={messageForm.body}
                         onChange={e =>
                             setMessageForm(prev => ({

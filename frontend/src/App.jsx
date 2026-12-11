@@ -47,11 +47,23 @@ function App() {
   const [theme, setTheme] = useState(
     () => localStorage.getItem("theme") || "light"
   );
+  const [backdrop, setBackdrop] = useState(
+    () => localStorage.getItem("dps-backdrop") || "default"
+  );
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (backdrop === "default") {
+      document.documentElement.removeAttribute("data-backdrop");
+    } else {
+      document.documentElement.setAttribute("data-backdrop", backdrop);
+    }
+    localStorage.setItem("dps-backdrop", backdrop);
+  }, [backdrop]);
 
   const toggleTheme = () => {
     setTheme((current) => (current === "light" ? "dark" : "light"));
@@ -62,6 +74,7 @@ function App() {
     contactId: "",
     body: "",
     templateId: "",
+    mediaIds: [],
   });
 
   const [templateForm, setTemplateForm] = useState({
@@ -415,7 +428,12 @@ function App() {
           path="/settings"
           element={
             <ProtectedRoute>
-              <SettingsPage theme={theme} onToggleTheme={toggleTheme} />
+              <SettingsPage
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                backdrop={backdrop}
+                onBackdropChange={setBackdrop}
+              />
             </ProtectedRoute>
           }
         />

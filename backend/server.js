@@ -55,6 +55,9 @@ app.use(
   })
 );
 
+// Media uploads are base64 JSON (~1.37x file size) — allow a larger body
+// for that route only; everything else keeps the tight 1mb limit.
+app.use("/api/media", express.json({ limit: "20mb" }));
 app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => {
   if (req.method === "OPTIONS") {

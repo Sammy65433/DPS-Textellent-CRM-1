@@ -108,3 +108,49 @@ body {
     radial-gradient(1000px 600px at 100% 100%, rgba(111, 66, 168, 0.06), transparent 60%),
     #f3f7f6;
 }
+
+/* Seasonal backdrops — chosen in Settings, stored in localStorage as
+   "dps-backdrop", applied as data-backdrop on <html>. These rules come last
+   so they override the theme gradients above. */
+
+[data-backdrop="christmas"] body {
+  background:
+    linear-gradient(rgba(30, 6, 12, 0.62), rgba(30, 6, 12, 0.62)),
+    url("/backdrops/christmas.jpg") center / cover fixed no-repeat,
+    #1a0b10;
+}
+
+[data-backdrop="halloween"] body {
+  background:
+    radial-gradient(900px 500px at 15% 0%, rgba(255, 122, 24, 0.35), transparent 60%),
+    radial-gradient(800px 500px at 90% 100%, rgba(88, 28, 135, 0.4), transparent 60%),
+    linear-gradient(160deg, #1c0b2e 0%, #3d1230 55%, #170a24 100%);
+}
+
+[data-backdrop="winter"] body {
+  background:
+    radial-gradient(1000px 600px at 0% 0%, rgba(186, 230, 253, 0.25), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(125, 211, 252, 0.18), transparent 60%),
+    linear-gradient(165deg, #0b1e3a 0%, #123a5c 50%, #081426 100%);
+}
+
+[data-backdrop="spring"] body {
+  background:
+    radial-gradient(1000px 600px at 0% 0%, rgba(190, 242, 100, 0.22), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(249, 168, 212, 0.2), transparent 60%),
+    linear-gradient(160deg, #0f2e26 0%, #14503f 50%, #0a1f1a 100%);
+}
+
+[data-backdrop="summer"] body {
+  background:
+    radial-gradient(1100px 650px at 100% 0%, rgba(251, 191, 36, 0.28), transparent 60%),
+    radial-gradient(900px 600px at 0% 100%, rgba(34, 211, 238, 0.22), transparent 60%),
+    linear-gradient(165deg, #082f2e 0%, #0e4f5c 50%, #062026 100%);
+}
+
+[data-backdrop="autumn"] body {
+  background:
+    radial-gradient(1000px 600px at 0% 0%, rgba(234, 88, 12, 0.3), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(180, 83, 9, 0.35), transparent 60%),
+    linear-gradient(160deg, #241105 0%, #4a2208 50%, #1c0d04 100%);
+}

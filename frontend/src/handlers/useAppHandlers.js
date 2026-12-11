@@ -91,6 +91,7 @@ export function useAppHandlers({
             ...prev,
             body: "",
             templateId: "",
+            mediaIds: [],
         }));
     };
 

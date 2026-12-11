@@ -5,6 +5,7 @@ import { logAudit } from "../services/auditLog.js";
 import Message from "../models/Message.js";
 import Contact from "../models/Contact.js";
 import Template from "../models/Template.js";
+import Media from "../models/Media.js";
 
 const DPS_SCOPE = "user123";
 
@@ -13,7 +14,7 @@ function validId(value) {
 }
 
 export async function sendMessage(req, res) {
-  const { contactId, body, templateId } = req.body ?? {};
+  const { contactId, body, templateId, mediaIds } = req.body ?? {};
 
   if (!validId(contactId)) {
     return res.status(400).json({ error: "Choose a valid contact." });
@@ -53,17 +54,45 @@ export async function sendMessage(req, res) {
       .replace(/{{lastName}}/g, contact.lastName || "")
       .replace(/{{fullName}}/g, `${contact.firstName || ""} ${contact.lastName || ""}`.trim());
 
-    if (!finalBody || finalBody.length > 1600) {
+    if ((!finalBody || finalBody.length > 1600) && !Array.isArray(mediaIds)) {
       return res.status(400).json({ error: "Enter a valid message." });
+    }
+    if (finalBody && finalBody.length > 1600) {
+      return res.status(400).json({ error: "Message is too long (max 1600 characters)." });
+    }
+
+    // Resolve attached media into publicly reachable URLs for MMS.
+    let mediaDocs = [];
+    if (Array.isArray(mediaIds) && mediaIds.length) {
+      const ids = mediaIds.filter((id) => validId(id)).slice(0, 10);
+      if (!ids.length) {
+        return res.status(400).json({ error: "Invalid media attachment." });
+      }
+      mediaDocs = await Media.find({ _id: { $in: ids }, userId: DPS_SCOPE });
+      if (mediaDocs.length !== ids.length) {
+        return res.status(400).json({ error: "One or more media files were not found." });
+      }
+    }
+
+    if (!finalBody && !mediaDocs.length) {
+      return res.status(400).json({ error: "Enter a message or attach media." });
     }
 
     if (!contact.phone) {
       return res.status(400).json({ error: "Contact has no phone number." });
     }
 
+    const baseUrl = (
+      process.env.PUBLIC_API_URL ||
+      `${req.protocol}://${req.get("host")}`
+    ).replace(/\/$/, "");
+    const mediaUrls = mediaDocs.map(
+      (m) => `${baseUrl}/api/media/${m._id}/file`
+    );
+
     let twilioMessage;
     try {
-      twilioMessage = await sendSms(contact.phone, finalBody);
+      twilioMessage = await sendSms(contact.phone, finalBody, mediaUrls);
     } catch (smsError) {
       console.error("Twilio send failed:", smsError?.message || smsError);
       return res.status(502).json({
@@ -81,6 +110,7 @@ export async function sendMessage(req, res) {
       direction: "outbound",
       status: twilioMessage.status || "sent",
       twilioSid: twilioMessage.sid,
+      mediaIds: mediaDocs.map((m) => m._id),
     });
 
     logAudit({
@@ -110,7 +140,8 @@ export async function getMessages(_req, res) {
       userId: DPS_SCOPE,
     })
       .sort({ createdAt: -1 })
-      .populate("contactId");
+      .populate("contactId")
+      .populate({ path: "mediaIds", select: "filename mimeType size createdAt" });
 
     return res.json(messages);
   } catch (error) {
@@ -137,7 +168,9 @@ export async function getMessagesByContact(req, res) {
     const messages = await Message.find({
       userId: DPS_SCOPE,
       contactId: contact._id,
-    }).sort({ createdAt: 1 });
+    })
+      .sort({ createdAt: 1 })
+      .populate({ path: "mediaIds", select: "filename mimeType size createdAt" });
 
     return res.json(messages);
   } catch (error) {
