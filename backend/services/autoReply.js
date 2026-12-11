@@ -1,6 +1,6 @@
 import AutoResponder from "../models/AutoResponder.js";
 import Message from "../models/Message.js";
-import { sendSms } from "./twilioService.js";
+import { sendSms, withTextOnlyNotice } from "./twilioService.js";
 
 const DPS_SCOPE = "user123";
 const TZ = "America/New_York";
@@ -125,7 +125,7 @@ export async function maybeSendSmsAutoReply({ contact, from, to, body }) {
       (config.smsMessage || "").trim() ||
       (config.message || "").trim() ||
       DEFAULT_MESSAGES[type];
-    const replyBody = personalize(raw, contact);
+    const replyBody = withTextOnlyNotice(personalize(raw, contact));
     if (!replyBody) return { sent: false, reason: "empty message" };
 
     const twilioMessage = await sendSms(from, replyBody);

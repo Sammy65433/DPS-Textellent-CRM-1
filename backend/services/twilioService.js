@@ -13,6 +13,17 @@ if (!isMock) {
   );
 }
 
+// Appended to automated SMS so clients know the Twilio number is text-only
+// and where to actually call.
+export const TEXT_ONLY_NOTICE =
+  "This is a text-only number — please call (973) 327-2340 for assistance.";
+
+export function withTextOnlyNotice(body) {
+  const text = String(body || "").trim();
+  if (!text || text.includes("text-only number")) return text;
+  return `${text}\n\n${TEXT_ONLY_NOTICE}`;
+}
+
 // CRM contacts store digits only (7-15 chars, no +). Twilio requires E.164.
 function toE164(phone) {
   const raw = String(phone || "").trim();

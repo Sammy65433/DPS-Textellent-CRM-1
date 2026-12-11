@@ -3,7 +3,7 @@ import Contact from "../models/Contact.js";
 import EmailMessage from "../models/EmailMessage.js";
 import Message from "../models/Message.js";
 import { Resend } from "resend";
-import { sendSms } from "./twilioService.js";
+import { sendSms, withTextOnlyNotice } from "./twilioService.js";
 import { fetchAllAppointments } from "./visitStats.js";
 import { logAudit } from "./auditLog.js";
 
@@ -153,7 +153,7 @@ async function sendConfirmation(appt) {
   let delivered = false;
 
   if (canSms) {
-    const body = buildSms({ firstName, service, dateStr, time, visitFormat });
+    const body = withTextOnlyNotice(buildSms({ firstName, service, dateStr, time, visitFormat }));
     try {
       const twilioMessage = await sendSms(appt.phone, body);
       record.smsSent = true;

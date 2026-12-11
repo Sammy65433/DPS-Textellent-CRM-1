@@ -2,7 +2,7 @@ import Contact from "../models/Contact.js";
 import AutoResponder from "../models/AutoResponder.js";
 import Message from "../models/Message.js";
 import { Resend } from "resend";
-import { sendSms } from "./twilioService.js";
+import { sendSms, withTextOnlyNotice } from "./twilioService.js";
 import { logAudit } from "./auditLog.js";
 
 const DPS_SCOPE = "user123";
@@ -127,9 +127,11 @@ export async function runBirthdayTick() {
     }
 
     if (wantsSms) {
-      const body = customSms
-        ? personalizeBirthday(customSms, contact)
-        : DEFAULT_BIRTHDAY_SMS(name);
+      const body = withTextOnlyNotice(
+        customSms
+          ? personalizeBirthday(customSms, contact)
+          : DEFAULT_BIRTHDAY_SMS(name)
+      );
 
       try {
         const twilioMessage = await sendSms(contact.phone, body);

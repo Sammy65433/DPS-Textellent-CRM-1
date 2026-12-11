@@ -3,7 +3,7 @@ import Contact from "../models/Contact.js";
 import EmailMessage from "../models/EmailMessage.js";
 import Message from "../models/Message.js";
 import { Resend } from "resend";
-import { sendSms } from "./twilioService.js";
+import { sendSms, withTextOnlyNotice } from "./twilioService.js";
 import { findInactiveContacts } from "./visitStats.js";
 import { logAudit } from "./auditLog.js";
 import { groqGenerate } from "../controllers/aiController.js";
@@ -178,9 +178,9 @@ export async function runWinBackTick() {
     }
 
     if (wantsSms) {
-      const body = aiSmsBody || (customSms
+      const body = withTextOnlyNotice(aiSmsBody || (customSms
         ? personalize(customSms, contact)
-        : DEFAULT_WIN_BACK_SMS(name));
+        : DEFAULT_WIN_BACK_SMS(name)));
 
       try {
         const twilioMessage = await sendSms(contact.phone, body);

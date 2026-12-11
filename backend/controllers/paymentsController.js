@@ -4,7 +4,7 @@ import Payment from "../models/Payment.js";
 import Contact from "../models/Contact.js";
 import EmailMessage from "../models/EmailMessage.js";
 import Message from "../models/Message.js";
-import { sendSms } from "../services/twilioService.js";
+import { sendSms, withTextOnlyNotice } from "../services/twilioService.js";
 import { logAudit } from "../services/auditLog.js";
 
 const DPS_SCOPE = "user123";
@@ -123,14 +123,15 @@ async function sendReceiptSms(payment, contact) {
     return { ok: false, reason: "contact has no phone" };
   }
 
-  const twilioMessage = await sendSms(contact.phone, buildReceiptSms(payment, contact));
+  const body = withTextOnlyNotice(buildReceiptSms(payment, contact));
+  const twilioMessage = await sendSms(contact.phone, body);
 
   await Message.create({
     userId: DPS_SCOPE,
     contactId: contact._id,
     toPhone: contact.phone,
     fromPhone: process.env.TWILIO_PHONE_NUMBER || "",
-    body: buildReceiptSms(payment, contact),
+    body,
     direction: "outbound",
     status: twilioMessage.status || "sent",
     twilioSid: twilioMessage.sid,
