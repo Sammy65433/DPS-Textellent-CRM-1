@@ -1,10 +1,17 @@
 .email-page-theme {
     background:
-        radial-gradient(circle at top right, rgba(167, 243, 208, 0.18), transparent 28%),
-        radial-gradient(circle at top left, rgba(191, 219, 254, 0.18), transparent 28%),
-        linear-gradient(180deg, #f9fcff 0%, #eef7fb 100%);
-    border-radius: 24px;
-    padding: 1rem;
+        radial-gradient(circle at top right, rgba(245, 211, 108, 0.18), transparent 30%),
+        linear-gradient(160deg, #0f5c54 0%, #2a1b52 55%, #3b1f6e 100%);
+    border-radius: 16px;
+    padding: 1.25rem;
+}
+
+.email-page-theme .page-title {
+    color: #ffffff;
+}
+
+.email-page-theme .page-subtitle {
+    color: #f5e7c0;
 }
 
 .email-history-card {

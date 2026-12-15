@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Card, Form, Button } from "react-bootstrap";
-import { FaSearch, FaTimes } from "react-icons/fa";
+import { FaSearch, FaTimes, FaChevronDown, FaChevronUp } from "react-icons/fa";
 
 function contactStatus(contact) {
     const created = contact.createdAt ? new Date(contact.createdAt) : null;
@@ -19,11 +20,16 @@ function ContactsTable({
     searchTerm,
     setSearchTerm,
 }) {
+    const [open, setOpen] = useState(true);
     return (
         <Card className="crm-card border-0">
             <Card.Body className="p-0">
-                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2" style={{ borderBottom: "1px solid var(--border-light)" }}>
-                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                <div
+                    className="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2"
+                    style={{ borderBottom: "1px solid var(--border-light)", cursor: "pointer", userSelect: "none" }}
+                    onClick={() => setOpen((v) => !v)}
+                >
+                    <div className="d-flex align-items-center gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
                         <div className="search-wrapper d-flex align-items-center">
                             <FaSearch className="me-2 text-muted" />
                             <Form.Control
@@ -40,11 +46,13 @@ function ContactsTable({
                             )}
                         </div>
                     </div>
-                    <span className="jat-sub" style={{ margin: 0 }}>
+                    <span className="d-flex align-items-center gap-2" style={{ color: "var(--text-soft)", fontSize: "0.85rem" }}>
                         {contacts.length} contact{contacts.length === 1 ? "" : "s"}
+                        {open ? <FaChevronUp /> : <FaChevronDown />}
                     </span>
                 </div>
 
+                {open && (
                 <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
                     <div style={{ overflowX: "auto" }}>
                         <table className="jat-table">
@@ -125,6 +133,7 @@ function ContactsTable({
                         </table>
                     </div>
                 </div>
+                )}
             </Card.Body>
         </Card>
     );

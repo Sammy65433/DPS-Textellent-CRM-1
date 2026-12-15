@@ -75,6 +75,7 @@ function MessagesPage({
 
     return (
         <AppLayout theme={theme} onToggleTheme={onToggleTheme}>
+            <div className="brand-page-bg">
             <PageHeader title="Messages" subtitle="View and send SMS conversations with contacts." />
             {alert && <Alert variant={alert.variant}>{alert.message}</Alert>}
 
@@ -260,7 +261,7 @@ function MessagesPage({
                                 />
                             </section>
                         ) : (
-                            <p className="text-muted">Select a contact to view details.</p>
+                            <p className="brand-page-note">Select a contact to view details.</p>
                         )
                     )}
 
@@ -274,11 +275,12 @@ function MessagesPage({
                                 />
                             </section>
                         ) : (
-                            <p className="text-muted">Select a contact to view documents.</p>
+                            <p className="brand-page-note">Select a contact to view documents.</p>
                         )
                     )}
                 </Col>
             </Row>
+            </div>
         </AppLayout>
     );
 }

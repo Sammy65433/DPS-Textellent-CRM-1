@@ -38,6 +38,7 @@ function EmailsPage({
 }) {
     const [searchTerm, setSearchTerm] = useState("");
     const [showRecentEmails, setShowRecentEmails] = useState(false);
+    const [openPanel, setOpenPanel] = useState("history");
     const [sendingInvite, setSendingInvite] = useState(false);
     const [inviteFeedback, setInviteFeedback] = useState(null);
     const navigate = useNavigate();
@@ -247,6 +248,24 @@ function EmailsPage({
                 </Row>
                 <Row className="g-4">
                     <Col md={8} className="panel-column">
+                        <div className="d-flex gap-2 mb-3 flex-wrap">
+                            {[
+                                ["history", "Email History"],
+                                ["details", "Contact Details"],
+                                ["documents", "Documents"],
+                            ].map(([key, label]) => (
+                                <Button
+                                    key={key}
+                                    size="sm"
+                                    variant={openPanel === key ? "primary" : "outline-primary"}
+                                    onClick={() => setOpenPanel(key)}
+                                >
+                                    {label}
+                                </Button>
+                            ))}
+                        </div>
+
+                        {openPanel === "history" && (
                         <Card className="email-history-card page-panel-emails border-0" data-tour="emails-list">
                             <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
                                 <span>Email History</span>
@@ -309,50 +328,63 @@ function EmailsPage({
                                 )}
                             </Card.Body>
                         </Card>
+                        )}
 
-                        {selectedContact && (
-                            <section className="mb-3" aria-label="Selected contact information">
-                                <h2 className="h6 mb-2">Contact Details</h2>
-                                <EmailContactSummaryCard
-                                    selectedContact={selectedContact}
-                                    emailMessages={emailMessages}
-                                    conversation={conversation}
-                                />
-                                <div className="d-flex flex-wrap gap-2 mb-3">
-                                    <Button
-                                        size="sm"
-                                        variant="success"
-                                        onClick={() =>
-                                            navigate("/booking", {
-                                                state: {
-                                                    customer: {
-                                                        first_name: selectedContact.firstName || "",
-                                                        last_name: selectedContact.lastName || "",
-                                                        phone: selectedContact.phone || "",
-                                                        email: selectedContact.email || "",
+                        {openPanel === "details" && (
+                            selectedContact ? (
+                                <section className="mb-3" aria-label="Selected contact information">
+                                    <h2 className="h6 mb-2">Contact Details</h2>
+                                    <EmailContactSummaryCard
+                                        selectedContact={selectedContact}
+                                        emailMessages={emailMessages}
+                                        conversation={conversation}
+                                    />
+                                    <div className="d-flex flex-wrap gap-2 mb-3">
+                                        <Button
+                                            size="sm"
+                                            variant="success"
+                                            onClick={() =>
+                                                navigate("/booking", {
+                                                    state: {
+                                                        customer: {
+                                                            first_name: selectedContact.firstName || "",
+                                                            last_name: selectedContact.lastName || "",
+                                                            phone: selectedContact.phone || "",
+                                                            email: selectedContact.email || "",
+                                                        },
                                                     },
-                                                },
-                                            })
-                                        }
-                                    >
-                                        Book Appointment
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="outline-primary"
-                                        disabled={sendingInvite || !selectedContact.email}
-                                        onClick={handleSendAccountLinkInvitation}
-                                    >
-                                        {sendingInvite ? "Sending..." : "Send Link Invite"}
-                                    </Button>
-                                </div>
+                                                })
+                                            }
+                                        >
+                                            Book Appointment
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline-primary"
+                                            disabled={sendingInvite || !selectedContact.email}
+                                            onClick={handleSendAccountLinkInvitation}
+                                        >
+                                            {sendingInvite ? "Sending..." : "Send Link Invite"}
+                                        </Button>
+                                    </div>
+                                </section>
+                            ) : (
+                                <p className="brand-page-note">Select a contact to view details.</p>
+                            )
+                        )}
 
-                                <h2 className="h6 mb-2">Documents</h2>
-                                <ContactDocuments
-                                    key={selectedContact?._id || "none"}
-                                    contactId={selectedContact?._id}
-                                />
-                            </section>
+                        {openPanel === "documents" && (
+                            selectedContact ? (
+                                <section className="mb-3" aria-label="Client documents">
+                                    <h2 className="h6 mb-2">Documents</h2>
+                                    <ContactDocuments
+                                        key={selectedContact?._id || "none"}
+                                        contactId={selectedContact?._id}
+                                    />
+                                </section>
+                            ) : (
+                                <p className="brand-page-note">Select a contact to view documents.</p>
+                            )
                         )}
 
                         <div className="crm-card page-panel-emails-secondary border-0" data-tour="emails-compose">

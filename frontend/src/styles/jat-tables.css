@@ -328,6 +328,27 @@
   color: #3b1f6e !important;
 }
 
+/* ---------- Pages that sit on the sidebar's teal→purple gradient ---------- */
+.brand-page-bg {
+  background:
+    radial-gradient(900px 520px at 0% 0%, rgba(245, 211, 108, 0.16), transparent 55%),
+    linear-gradient(160deg, #0f5c54 0%, #2a1b52 55%, #3b1f6e 100%);
+  border-radius: 16px;
+  padding: 1.25rem;
+}
+
+.brand-page-bg .page-title {
+  color: #ffffff;
+}
+
+.brand-page-bg .page-subtitle {
+  color: #f5e7c0;
+}
+
+.brand-page-note {
+  color: #e6f4f0;
+}
+
 @media (max-width: 768px) {
   .jat-table {
     min-width: 640px;
