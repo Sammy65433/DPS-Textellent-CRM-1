@@ -29,6 +29,7 @@ function MessagesPage({
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
     const [showRecent, setShowRecent] = useState(false);
+    const [showConversations, setShowConversations] = useState(true);
     const [openPanel, setOpenPanel] = useState("conversation");
     const didAutoSelect = useRef(false);
 
@@ -149,10 +150,18 @@ function MessagesPage({
                 {/* Left: conversation list */}
                 <Col md={4}>
                     <Card className="crm-card border-0">
-                        <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
-                            <span>Conversations</span>
-                            <span className="badge bg-secondary">{filteredContacts.length}</span>
+                        <Card.Header
+                            className="card-header-clean d-flex justify-content-between align-items-center"
+                            style={{ cursor: "pointer", userSelect: "none" }}
+                            onClick={() => setShowConversations((v) => !v)}
+                        >
+                            <span className="d-flex align-items-center gap-2">
+                                Conversations
+                                <span className="badge bg-secondary">{filteredContacts.length}</span>
+                            </span>
+                            {showConversations ? <FaChevronUp /> : <FaChevronDown />}
                         </Card.Header>
+                        {showConversations && (
                         <Card.Body className="p-2">
                             <div className="d-flex gap-1 mb-2 flex-wrap">
                                 {["all", "unread", "incoming", "unanswered"].map((f) => (
@@ -202,6 +211,7 @@ function MessagesPage({
                                 )}
                             </div>
                         </Card.Body>
+                        )}
                     </Card>
                 </Col>
 
