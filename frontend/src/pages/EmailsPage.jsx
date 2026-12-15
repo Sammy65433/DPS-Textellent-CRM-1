@@ -38,6 +38,7 @@ function EmailsPage({
 }) {
     const [searchTerm, setSearchTerm] = useState("");
     const [showRecentEmails, setShowRecentEmails] = useState(false);
+    const [showComposer, setShowComposer] = useState(false);
     const [openPanel, setOpenPanel] = useState("history");
     const [sendingInvite, setSendingInvite] = useState(false);
     const [inviteFeedback, setInviteFeedback] = useState(null);
@@ -248,7 +249,7 @@ function EmailsPage({
                 </Row>
                 <Row className="g-4">
                     <Col md={8} className="panel-column">
-                        <div className="d-flex gap-2 mb-3 flex-wrap">
+                        <div className="panel-tabs d-flex gap-2 mb-3 flex-wrap">
                             {[
                                 ["history", "Email History"],
                                 ["details", "Contact Details"],
@@ -333,13 +334,13 @@ function EmailsPage({
                         {openPanel === "details" && (
                             selectedContact ? (
                                 <section className="mb-3" aria-label="Selected contact information">
-                                    <h2 className="h6 mb-2">Contact Details</h2>
+                                    <h2 className="h6 mb-2 panel-heading">Contact Details</h2>
                                     <EmailContactSummaryCard
                                         selectedContact={selectedContact}
                                         emailMessages={emailMessages}
                                         conversation={conversation}
                                     />
-                                    <div className="d-flex flex-wrap gap-2 mb-3">
+                                    <div className="panel-actions d-flex flex-wrap gap-2 mb-3">
                                         <Button
                                             size="sm"
                                             variant="success"
@@ -376,7 +377,7 @@ function EmailsPage({
                         {openPanel === "documents" && (
                             selectedContact ? (
                                 <section className="mb-3" aria-label="Client documents">
-                                    <h2 className="h6 mb-2">Documents</h2>
+                                    <h2 className="h6 mb-2 panel-heading">Documents</h2>
                                     <ContactDocuments
                                         key={selectedContact?._id || "none"}
                                         contactId={selectedContact?._id}
@@ -387,15 +388,32 @@ function EmailsPage({
                             )
                         )}
 
-                        <div className="crm-card page-panel-emails-secondary border-0" data-tour="emails-compose">
-                            <EmailComposer
-                                selectedContact={selectedContact}
-                                emailForm={emailForm}
-                                setEmailForm={setEmailForm}
-                                templates={templates}
-                                emailMessages={emailMessages}
-                                onSendEmail={onSendEmail}
-                            />
+                        <div
+                            className="crm-card page-panel-emails-secondary border-0"
+                            data-tour="emails-compose"
+                        >
+                            <div
+                                className="d-flex justify-content-between align-items-center"
+                                onClick={() => setShowComposer((v) => !v)}
+                                style={{ cursor: "pointer", userSelect: "none", padding: "0.75rem 1rem" }}
+                            >
+                                <span className="fw-semibold" style={{ color: "var(--text-main)" }}>
+                                    Send Email
+                                </span>
+                                <span style={{ color: "var(--text-soft)" }}>
+                                    {showComposer ? <FaChevronUp /> : <FaChevronDown />}
+                                </span>
+                            </div>
+                            {showComposer && (
+                                <EmailComposer
+                                    selectedContact={selectedContact}
+                                    emailForm={emailForm}
+                                    setEmailForm={setEmailForm}
+                                    templates={templates}
+                                    emailMessages={emailMessages}
+                                    onSendEmail={onSendEmail}
+                                />
+                            )}
                         </div>
                     </Col>
 
@@ -407,6 +425,8 @@ function EmailsPage({
                                 onCreateContact={onCreateContact}
                                 isEditing={!!editingContact}
                                 onCancelEdit={onCancelEditContact}
+                                collapsible
+                                defaultOpen={false}
                             />
                         </div>
                     </Col>

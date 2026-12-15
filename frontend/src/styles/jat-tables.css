@@ -349,6 +349,63 @@
   color: #e6f4f0;
 }
 
+/* Tab buttons sitting directly on the dark brand gradient */
+.panel-tabs .btn-outline-primary {
+  color: #f5e7c0 !important;
+  border-color: rgba(245, 211, 108, 0.6) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.panel-tabs .btn-outline-primary:hover,
+.panel-tabs .btn-outline-primary:focus {
+  background: rgba(245, 211, 108, 0.2) !important;
+  border-color: #f5d36c !important;
+  color: #ffffff !important;
+}
+
+.panel-tabs .btn-primary {
+  background: linear-gradient(135deg, #f5d36c, #e8b93f) !important;
+  border-color: #d9a92e !important;
+  color: #3b1f6e !important;
+}
+
+.panel-tabs .btn-primary:hover,
+.panel-tabs .btn-primary:focus {
+  background: linear-gradient(135deg, #f8de8a, #ecc054) !important;
+  border-color: #d9a92e !important;
+  color: #3b1f6e !important;
+}
+
+.panel-actions .btn-outline-primary {
+  color: #f5e7c0 !important;
+  border-color: rgba(245, 211, 108, 0.6) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.panel-actions .btn-outline-primary:hover,
+.panel-actions .btn-outline-primary:focus {
+  background: rgba(245, 211, 108, 0.2) !important;
+  border-color: #f5d36c !important;
+  color: #ffffff !important;
+}
+
+.brand-page-bg .panel-heading,
+.email-page-theme .panel-heading {
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.brand-page-bg .panel-heading::after,
+.email-page-theme .panel-heading::after {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 3px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #f5d36c, rgba(245, 211, 108, 0));
+}
+
 @media (max-width: 768px) {
   .jat-table {
     min-width: 640px;

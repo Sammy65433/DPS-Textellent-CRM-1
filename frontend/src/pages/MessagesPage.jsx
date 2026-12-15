@@ -218,7 +218,7 @@ function MessagesPage({
 
                 {/* Middle: conversation + contact details */}
                 <Col md={8}>
-                    <div className="d-flex gap-2 mb-3 flex-wrap">
+                    <div className="panel-tabs d-flex gap-2 mb-3 flex-wrap">
                         {[
                             ["conversation", "Conversation"],
                             ["details", "Contact Details"],
@@ -252,7 +252,7 @@ function MessagesPage({
                     {openPanel === "details" && (
                         selectedContact ? (
                             <section aria-label="Selected contact information">
-                                <h2 className="h6 mb-2">Contact Details</h2>
+                                <h2 className="h6 mb-2 panel-heading">Contact Details</h2>
                                 <ContactSummaryCard
                                     selectedContact={selectedContact}
                                     conversation={conversation}
@@ -268,7 +268,7 @@ function MessagesPage({
                     {openPanel === "documents" && (
                         selectedContact ? (
                             <section aria-label="Client documents">
-                                <h2 className="h6 mb-2">Documents</h2>
+                                <h2 className="h6 mb-2 panel-heading">Documents</h2>
                                 <ContactDocuments
                                     key={selectedContact?._id || "none"}
                                     contactId={selectedContact?._id}

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, Form, Button } from "react-bootstrap";
+import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 
 function AddContactForm({
     contactForm,
@@ -7,9 +8,16 @@ function AddContactForm({
     onCreateContact,
     isEditing,
     onCancelEdit,
+    collapsible = false,
+    defaultOpen = true,
 }) {
     const [cfKey, setCfKey] = useState("");
     const [cfValue, setCfValue] = useState("");
+    const [open, setOpen] = useState(defaultOpen || isEditing);
+
+    useEffect(() => {
+        if (isEditing) setOpen(true);
+    }, [isEditing]);
 
     function addCustomField() {
         const key = cfKey.trim();
@@ -33,10 +41,19 @@ function AddContactForm({
 
     return (
         <Card className="crm-card page-panel-contacts border-0 shadow-sm mb-4">
-            <Card.Header className="card-header-clean">
-                {isEditing ? "Edit Contact" : "Add Contact"}
+            <Card.Header
+                className="card-header-clean"
+                onClick={collapsible ? () => setOpen((o) => !o) : undefined}
+                style={collapsible ? { cursor: "pointer", userSelect: "none" } : undefined}
+            >
+                <span className="d-flex justify-content-between align-items-center w-100">
+                    <span>{isEditing ? "Edit Contact" : "Add Contact"}</span>
+                    {collapsible &&
+                        (open ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />)}
+                </span>
             </Card.Header>
 
+            {(!collapsible || open) && (
             <Card.Body>
                 <Form onSubmit={onCreateContact}>
                     <Form.Control
@@ -172,6 +189,7 @@ function AddContactForm({
                     </div>
                 </Form>
             </Card.Body>
+            )}
         </Card>
     );
 }
