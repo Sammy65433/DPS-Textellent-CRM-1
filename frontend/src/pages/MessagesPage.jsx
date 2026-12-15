@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Collapse, Form, ListGroup, Row, Spinner } from "react-bootstrap";
 import { FaSearch, FaTimes, FaChevronDown, FaChevronUp } from "react-icons/fa";
 import AppLayout from "../components/AppLayout";
@@ -29,6 +29,16 @@ function MessagesPage({
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
     const [showRecent, setShowRecent] = useState(false);
+    const didAutoSelect = useRef(false);
+
+    useEffect(() => {
+        if (didAutoSelect.current || selectedContact || contacts.length === 0 || !onSelectContact) return;
+        didAutoSelect.current = true;
+        const withMessages = contacts.find((c) =>
+            messages.some((m) => String(m.contactId?._id || m.contactId) === String(c._id))
+        );
+        onSelectContact(withMessages || contacts[0]);
+    }, [contacts, messages, selectedContact, onSelectContact]);
 
     const recentMessages = useMemo(
         () =>
@@ -135,7 +145,7 @@ function MessagesPage({
             <Row className="g-3">
                 {/* Left: conversation list */}
                 <Col md={4}>
-                    <Card className="crm-card border-0 h-100">
+                    <Card className="crm-card border-0">
                         <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
                             <span>Conversations</span>
                             <span className="badge bg-secondary">{filteredContacts.length}</span>
