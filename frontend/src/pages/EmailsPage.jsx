@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Button, Card, Col, Collapse, ListGroup, Row, Spinner } from "react-bootstrap";
+import { Alert, Badge, Button, Card, Col, ListGroup, Row, Spinner } from "react-bootstrap";
 import { FaTrash, FaChevronDown, FaChevronUp } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
@@ -186,7 +186,7 @@ function EmailsPage({
                         </span>
                         {showRecentEmails ? <FaChevronUp /> : <FaChevronDown />}
                     </Card.Header>
-                    <Collapse in={showRecentEmails}>
+                    {showRecentEmails && (
                     <div>
                     <ListGroup variant="flush" style={{ maxHeight: "280px", overflowY: "auto" }}>
                         {recentEmails.length === 0 ? (
@@ -228,7 +228,7 @@ function EmailsPage({
                         )}
                     </ListGroup>
                     </div>
-                    </Collapse>
+                    )}
                 </Card>
 
                 <Row className="g-4">

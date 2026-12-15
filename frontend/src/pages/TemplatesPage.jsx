@@ -1,4 +1,4 @@
-import { Alert, Row, Col, Card, Button, Badge, Collapse, Form, Modal } from "react-bootstrap";
+import { Alert, Row, Col, Card, Button, Badge, Form, Modal } from "react-bootstrap";
 import { FaFileAlt, FaTags, FaEye, FaLightbulb, FaMagic, FaBullhorn, FaEnvelope, FaCommentDots, FaCalendarCheck, FaEdit, FaChevronDown, FaChevronUp } from "react-icons/fa";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -250,7 +250,7 @@ function TemplatesPage({
                             {showTemplates ? <FaChevronUp /> : <FaChevronDown />}
                         </Card.Header>
 
-                        <Collapse in={showTemplates}>
+                        {showTemplates && (
                         <div>
                         <Card.Body className="template-list-body">
                             {templates.length === 0 ? (
@@ -343,7 +343,7 @@ function TemplatesPage({
                             )}
                         </Card.Body>
                         </div>
-                        </Collapse>
+                        )}
                     </Card>
                 </Col>
             </Row>
