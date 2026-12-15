@@ -233,6 +233,7 @@ function App() {
                 messages={messages}
                 selectedContact={selectedContact}
                 conversation={conversation}
+                emailMessages={emailMessages}
                 loadingConversation={loadingConversation}
                 messageForm={messageForm}
                 setMessageForm={setMessageForm}
@@ -241,6 +242,7 @@ function App() {
                 onDeleteMessage={handleDeleteMessage}
                 onDeleteConversation={handleDeleteConversation}
                 onSelectContact={handleSelectContact}
+                onSaveSummaryToNotes={handleSaveSummaryToNotes}
               />
             </ProtectedRoute>
           }
@@ -364,6 +366,7 @@ function App() {
                 emails={emails}
                 selectedContact={selectedContact}
                 emailMessages={emailMessages}
+                conversation={conversation}
                 loadingEmails={loadingEmails}
                 emailForm={emailForm}
                 setEmailForm={setEmailForm}

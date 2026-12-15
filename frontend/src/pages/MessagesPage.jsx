@@ -4,6 +4,8 @@ import { FaSearch, FaTimes } from "react-icons/fa";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
 import ConversationPanel from "../components/ConversationPanel";
+import ContactSummaryCard from "../components/ContactSummaryCard";
+import ContactDocuments from "../components/ContactDocuments";
 
 function MessagesPage({
     theme,
@@ -13,6 +15,7 @@ function MessagesPage({
     messages = [],
     selectedContact,
     conversation,
+    emailMessages = [],
     loadingConversation,
     messageForm,
     setMessageForm,
@@ -21,6 +24,7 @@ function MessagesPage({
     onDeleteMessage,
     onDeleteConversation,
     onSelectContact,
+    onSaveSummaryToNotes,
 }) {
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
@@ -178,8 +182,8 @@ function MessagesPage({
                     </Card>
                 </Col>
 
-                {/* Middle: conversation */}
-                <Col md={5}>
+                {/* Middle: conversation + contact details */}
+                <Col md={8}>
                     <ConversationPanel
                         selectedContact={selectedContact}
                         conversation={conversation}
@@ -191,16 +195,24 @@ function MessagesPage({
                         onDeleteMessage={onDeleteMessage}
                         onDeleteConversation={onDeleteConversation}
                     />
-                </Col>
 
-                {/* Right: details/composer */}
-                <Col md={3}>
-                    <Card className="crm-card border-0">
-                        <Card.Header className="card-header-clean">Attachments</Card.Header>
-                        <Card.Body>
-                            <p className="text-muted small mb-0">Files exchanged appear here.</p>
-                        </Card.Body>
-                    </Card>
+                    {selectedContact && (
+                        <section className="mt-3" aria-label="Selected contact information">
+                            <h2 className="h6 mb-2">Contact Details</h2>
+                            <ContactSummaryCard
+                                selectedContact={selectedContact}
+                                conversation={conversation}
+                                emailMessages={emailMessages}
+                                onSaveSummaryToNotes={onSaveSummaryToNotes}
+                            />
+
+                            <h2 className="h6 mb-2">Documents</h2>
+                            <ContactDocuments
+                                key={selectedContact?._id || "none"}
+                                contactId={selectedContact?._id}
+                            />
+                        </section>
+                    )}
                 </Col>
             </Row>
         </AppLayout>

@@ -19,6 +19,7 @@ function EmailsPage({
     emails = [],
     selectedContact,
     emailMessages,
+    conversation = [],
     loadingEmails,
     emailForm,
     setEmailForm,
@@ -303,6 +304,7 @@ function EmailsPage({
                                 <EmailContactSummaryCard
                                     selectedContact={selectedContact}
                                     emailMessages={emailMessages}
+                                    conversation={conversation}
                                 />
                                 <div className="d-flex flex-wrap gap-2 mb-3">
                                     <Button

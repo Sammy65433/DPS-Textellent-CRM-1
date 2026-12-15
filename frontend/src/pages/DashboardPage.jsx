@@ -408,46 +408,65 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                     {weekAppointments.length === 0 ? (
                         <p className="mb-0 text-muted">No bookings scheduled this week.</p>
                     ) : (
-                        <div className="d-flex flex-column gap-2">
-                            {weekAppointments.map((a) => {
-                                const color =
-                                    PREPARER_COLORS[a.tax_preparer] || {
-                                        bg: "#f1f5f9",
-                                        text: "#334155",
-                                        dot: "#94a3b8",
-                                    };
-                                return (
-                                    <div
-                                        key={a.id}
-                                        className="d-flex align-items-center gap-3 p-2 rounded week-booking-row"
-                                        style={{
-                                            borderLeft: `4px solid ${color.dot}`,
-                                        }}
-                                    >
-                                        <span
-                                            style={{
-                                                width: 10,
-                                                height: 10,
-                                                borderRadius: "50%",
-                                                background: color.dot,
-                                                flexShrink: 0,
-                                            }}
-                                        />
-                                        <div className="flex-grow-1">
-                                            <div className="fw-semibold">
-                                                {a.first_name} {a.last_name}{" "}
-                                                <span className="text-muted fw-normal">
-                                                    · {a.appointment_date} {a.appointment_time}
-                                                </span>
-                                            </div>
-                                            <small className="text-muted">
-                                                {a.service} · {a.tax_preparer} · {a.duration_minutes ?? 30} min
-                                                {a.message ? ` · 💬 ${a.message}` : ""}
-                                            </small>
-                                        </div>
-                                    </div>
-                                );
-                            })}
+                        <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                            <div style={{ overflowX: "auto" }}>
+                                <table className="jat-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Client</th>
+                                            <th>Service</th>
+                                            <th>Preparer</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {weekAppointments.map((a) => {
+                                            const color =
+                                                PREPARER_COLORS[a.tax_preparer] || {
+                                                    bg: "#f1f5f9",
+                                                    text: "#334155",
+                                                    dot: "#94a3b8",
+                                                };
+                                            return (
+                                                <tr key={a.id}>
+                                                    <td>
+                                                        <div className="jat-cell-main">
+                                                            <strong>
+                                                                {a.first_name} {a.last_name}
+                                                            </strong>
+                                                            <span className="jat-sub">
+                                                                {a.appointment_date} · {a.appointment_time}
+                                                            </span>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <div className="jat-cell-main">
+                                                            <strong>{a.service}</strong>
+                                                            <span className="jat-sub">
+                                                                {a.duration_minutes ?? 30} min
+                                                                {a.message ? ` · 💬 ${a.message}` : ""}
+                                                            </span>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <span
+                                                            className="jat-pill"
+                                                            style={{ background: color.bg, color: color.text }}
+                                                        >
+                                                            {a.tax_preparer || "Unassigned"}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <span className="jat-pill jat-pill-teal">
+                                                            {a.status || "booked"}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     )}
                 </Card.Body>
@@ -583,22 +602,36 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                             ) : followUps.length === 0 ? (
                                 <p className="text-muted mb-0">No follow-up suggestions right now.</p>
                             ) : (
-                                <ListGroup variant="flush">
-                                    {followUps.map((s, idx) => (
-                                        <ListGroup.Item key={idx}>
-                                            <div className="d-flex justify-content-between align-items-start gap-2">
-                                                <div className="flex-grow-1">
-                                                    <div className="fw-semibold">{s.contactName}</div>
-                                                    <div className="small text-muted">{s.reason}</div>
-                                                    <div className="small">{s.suggestedAction}</div>
-                                                </div>
-                                                <Badge bg={s.priority === "high" ? "danger" : s.priority === "medium" ? "warning" : "secondary"}>
-                                                    {s.priority}
-                                                </Badge>
-                                            </div>
-                                        </ListGroup.Item>
-                                    ))}
-                                </ListGroup>
+                                <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                                    <div style={{ overflowX: "auto" }}>
+                                        <table className="jat-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Contact</th>
+                                                    <th>Reason</th>
+                                                    <th>Suggested Action</th>
+                                                    <th>Priority</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {followUps.map((s, idx) => (
+                                                    <tr key={idx}>
+                                                        <td>
+                                                            <strong>{s.contactName}</strong>
+                                                        </td>
+                                                        <td className="jat-sub">{s.reason}</td>
+                                                        <td>{s.suggestedAction}</td>
+                                                        <td>
+                                                            <span className={`jat-pill jat-pill-${s.priority === "high" ? "red" : s.priority === "medium" ? "amber" : "gray"}`}>
+                                                                {s.priority}
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
                             )}
                         </Card.Body>
                     </Card>
@@ -631,24 +664,36 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                             ) : revenueInsights.length === 0 ? (
                                 <p className="text-muted mb-0">No insights available yet.</p>
                             ) : (
-                                <ListGroup variant="flush">
-                                    {revenueInsights.map((insight, idx) => (
-                                        <ListGroup.Item key={idx}>
-                                            <div className="d-flex justify-content-between align-items-start gap-2">
-                                                <div className="flex-grow-1">
-                                                    <div className="fw-semibold">{insight.title}</div>
-                                                    <div className="small">{insight.insight}</div>
-                                                    <div className="small text-muted mt-1">
-                                                        💡 {insight.recommendation}
-                                                    </div>
-                                                </div>
-                                                <Badge bg={insight.priority === "high" ? "danger" : insight.priority === "medium" ? "warning" : "secondary"}>
-                                                    {insight.priority}
-                                                </Badge>
-                                            </div>
-                                        </ListGroup.Item>
-                                    ))}
-                                </ListGroup>
+                                <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                                    <div style={{ overflowX: "auto" }}>
+                                        <table className="jat-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Insight</th>
+                                                    <th>Details</th>
+                                                    <th>Recommendation</th>
+                                                    <th>Priority</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {revenueInsights.map((insight, idx) => (
+                                                    <tr key={idx}>
+                                                        <td>
+                                                            <strong>{insight.title}</strong>
+                                                        </td>
+                                                        <td>{insight.insight}</td>
+                                                        <td className="jat-sub">💡 {insight.recommendation}</td>
+                                                        <td>
+                                                            <span className={`jat-pill jat-pill-${insight.priority === "high" ? "red" : insight.priority === "medium" ? "amber" : "gray"}`}>
+                                                                {insight.priority}
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
                             )}
                         </Card.Body>
                     </Card>
@@ -683,52 +728,69 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                                 </Button>
                             </div>
                         </Card.Header>
-                        <ListGroup variant="flush">
-                            {recentMessages.length === 0 ? (
-                                <ListGroup.Item>No recent messages yet.</ListGroup.Item>
-                            ) : (
-                                recentMessages.map(msg => (
-                                    <ListGroup.Item key={msg._id}>
-                                        <div className="d-flex justify-content-between align-items-start gap-2">
-                                            <Form.Check
-                                                type="checkbox"
-                                                className="mt-1"
-                                                checked={selectedMessageIds.includes(msg._id)}
-                                                onChange={(e) => {
-                                                    if (e.target.checked) {
-                                                        setSelectedMessageIds((prev) => [...prev, msg._id]);
-                                                    } else {
-                                                        setSelectedMessageIds((prev) =>
-                                                            prev.filter((id) => id !== msg._id)
-                                                        );
-                                                    }
-                                                }}
-                                            />
-                                            <div className="flex-grow-1">
-                                                <div className="fw-semibold">
-                                                    {msg.contactId?.firstName
-                                                        ? `${msg.contactId.firstName} ${msg.contactId.lastName || ""}`
-                                                        : msg.toPhone || msg.fromPhone}
-                                                </div>
-                                                <div style={{ overflowWrap: "anywhere" }}>{msg.body}</div>
-                                                <small className="text-muted">
-                                                    {msg.direction} • {formatActivityDate(msg.createdAt)}
-                                                </small>
-                                            </div>
-                                            <Button
-                                                size="sm"
-                                                variant="outline-danger"
-                                                className="py-0 px-2"
-                                                onClick={() => handleDeleteRecentMessage(msg)}
-                                                title="Delete"
-                                            >
-                                                ×
-                                            </Button>
-                                        </div>
-                                    </ListGroup.Item>
-                                ))
-                            )}
-                        </ListGroup>
+                        <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                            <div style={{ overflowX: "auto" }}>
+                                <table className="jat-table">
+                                    <thead>
+                                        <tr>
+                                            <th style={{ width: 32 }}></th>
+                                            <th>Contact</th>
+                                            <th>Message</th>
+                                            <th>When</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {recentMessages.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={5} className="jat-empty">No recent messages yet.</td>
+                                            </tr>
+                                        ) : (
+                                            recentMessages.map(msg => (
+                                                <tr key={msg._id}>
+                                                    <td>
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            checked={selectedMessageIds.includes(msg._id)}
+                                                            onChange={(e) => {
+                                                                if (e.target.checked) {
+                                                                    setSelectedMessageIds((prev) => [...prev, msg._id]);
+                                                                } else {
+                                                                    setSelectedMessageIds((prev) =>
+                                                                        prev.filter((id) => id !== msg._id)
+                                                                    );
+                                                                }
+                                                            }}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <strong>
+                                                            {msg.contactId?.firstName
+                                                                ? `${msg.contactId.firstName} ${msg.contactId.lastName || ""}`
+                                                                : msg.toPhone || msg.fromPhone}
+                                                        </strong>
+                                                        <span className="jat-sub">{msg.direction}</span>
+                                                    </td>
+                                                    <td style={{ overflowWrap: "anywhere" }}>{msg.body}</td>
+                                                    <td className="jat-date">{formatActivityDate(msg.createdAt)}</td>
+                                                    <td>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline-danger"
+                                                            className="py-0 px-2"
+                                                            onClick={() => handleDeleteRecentMessage(msg)}
+                                                            title="Delete"
+                                                        >
+                                                            ×
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </Card>
                 </Col>
 
@@ -759,48 +821,64 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                                 </Button>
                             </div>
                         </Card.Header>
-                        <ListGroup variant="flush">
-                            {recentEmails.length === 0 ? (
-                                <ListGroup.Item>No recent emails yet.</ListGroup.Item>
-                            ) : (
-                                recentEmails.map(email => (
-                                    <ListGroup.Item key={email._id}>
-                                        <div className="d-flex justify-content-between align-items-start gap-2">
-                                            <Form.Check
-                                                type="checkbox"
-                                                className="mt-1"
-                                                checked={selectedEmailIds.includes(email._id)}
-                                                onChange={(e) => {
-                                                    if (e.target.checked) {
-                                                        setSelectedEmailIds((prev) => [...prev, email._id]);
-                                                    } else {
-                                                        setSelectedEmailIds((prev) =>
-                                                            prev.filter((id) => id !== email._id)
-                                                        );
-                                                    }
-                                                }}
-                                            />
-                                            <div className="flex-grow-1">
-                                                <div className="fw-semibold">{email.toEmail}</div>
-                                                <div style={{ overflowWrap: "anywhere" }}>{email.subject}</div>
-                                                <small className="text-muted">
-                                                    email • {formatActivityDate(email.createdAt)}
-                                                </small>
-                                            </div>
-                                            <Button
-                                                size="sm"
-                                                variant="outline-danger"
-                                                className="py-0 px-2"
-                                                onClick={() => handleDeleteRecentEmail(email)}
-                                                title="Delete"
-                                            >
-                                                ×
-                                            </Button>
-                                        </div>
-                                    </ListGroup.Item>
-                                ))
-                            )}
-                        </ListGroup>
+                        <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                            <div style={{ overflowX: "auto" }}>
+                                <table className="jat-table">
+                                    <thead>
+                                        <tr>
+                                            <th style={{ width: 32 }}></th>
+                                            <th>To</th>
+                                            <th>Subject</th>
+                                            <th>When</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {recentEmails.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={5} className="jat-empty">No recent emails yet.</td>
+                                            </tr>
+                                        ) : (
+                                            recentEmails.map(email => (
+                                                <tr key={email._id}>
+                                                    <td>
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            checked={selectedEmailIds.includes(email._id)}
+                                                            onChange={(e) => {
+                                                                if (e.target.checked) {
+                                                                    setSelectedEmailIds((prev) => [...prev, email._id]);
+                                                                } else {
+                                                                    setSelectedEmailIds((prev) =>
+                                                                        prev.filter((id) => id !== email._id)
+                                                                    );
+                                                                }
+                                                            }}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <strong>{email.toEmail}</strong>
+                                                    </td>
+                                                    <td>{email.subject}</td>
+                                                    <td className="jat-date">{formatActivityDate(email.createdAt)}</td>
+                                                    <td>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline-danger"
+                                                            className="py-0 px-2"
+                                                            onClick={() => handleDeleteRecentEmail(email)}
+                                                            title="Delete"
+                                                        >
+                                                            ×
+                                                        </Button>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </Card>
                 </Col>
             </Row>
@@ -814,55 +892,83 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                                 Open Calendar
                             </Button>
                         </Card.Header>
-                        <ListGroup variant="flush">
-                            {appointments.filter((a) => a.message).length === 0 ? (
-                                <ListGroup.Item>
-                                    No messages from website bookings yet.
-                                </ListGroup.Item>
-                            ) : (
-                                appointments
-                                    .filter((a) => a.message)
-                                    .sort(
-                                        (a, b) =>
-                                            new Date(b.created_at || b.appointment_date) -
-                                            new Date(a.created_at || a.appointment_date)
-                                    )
-                                    .slice(0, 10)
-                                    .map((a) => (
-                                        <ListGroup.Item key={a.id}>
-                                            <div className="fw-semibold">
-                                                {a.first_name} {a.last_name}
-                                                {a.tax_preparer ? (
-                                                    <Badge bg="secondary" className="ms-2">
-                                                        {a.tax_preparer}
-                                                    </Badge>
-                                                ) : null}
-                                            </div>
-                                            <div>{a.message}</div>
-                                            <div className="d-flex flex-wrap gap-2 mt-2">
-                                                <Button size="sm" variant="outline-primary" onClick={() => saveContactFromBooking(a)}>
-                                                    Save to Contacts
-                                                </Button>
-                                                <Button size="sm" variant="outline-success" onClick={() => createCampaignFromBooking(a)}>
-                                                    Create Campaign
-                                                </Button>
-                                                <Button size="sm" variant="outline-dark" onClick={() => bookFromBooking(a)}>
-                                                    Book Appointment
-                                                </Button>
-                                                <Button size="sm" variant="outline-danger" onClick={() => deleteBookingMessage(a)}>
-                                                    Delete
-                                                </Button>
-                                            </div>
-                                            {actionStatus[a.id] && (
-                                                <small className="text-muted d-block mt-1">{actionStatus[a.id]}</small>
-                                            )}
-                                            <small className="text-muted">
-                                                {a.appointment_date} · {a.appointment_time} · {a.service}
-                                            </small>
-                                        </ListGroup.Item>
-                                    ))
-                            )}
-                        </ListGroup>
+                        {appointments.filter((a) => a.message).length === 0 ? (
+                            <p className="text-muted mb-0 p-3">No messages from website bookings yet.</p>
+                        ) : (
+                            <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                                <div style={{ overflowX: "auto" }}>
+                                    <table className="jat-table">
+                                        <thead>
+                                            <tr>
+                                                <th>From</th>
+                                                <th>Message</th>
+                                                <th>Preparer</th>
+                                                <th>When</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {appointments
+                                                .filter((a) => a.message)
+                                                .sort(
+                                                    (a, b) =>
+                                                        new Date(b.created_at || b.appointment_date) -
+                                                        new Date(a.created_at || a.appointment_date)
+                                                )
+                                                .slice(0, 10)
+                                                .map((a) => (
+                                                    <tr key={a.id}>
+                                                        <td>
+                                                            <div className="jat-cell-main">
+                                                                <strong>
+                                                                    {a.first_name} {a.last_name}
+                                                                </strong>
+                                                                <span className="jat-sub">
+                                                                    {a.service}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td style={{ maxWidth: 320 }}>
+                                                            {a.message}
+                                                            {actionStatus[a.id] && (
+                                                                <span className="jat-sub">{actionStatus[a.id]}</span>
+                                                            )}
+                                                        </td>
+                                                        <td>
+                                                            {a.tax_preparer ? (
+                                                                <span className="jat-pill jat-pill-purple">
+                                                                    {a.tax_preparer}
+                                                                </span>
+                                                            ) : (
+                                                                <span className="jat-date">—</span>
+                                                            )}
+                                                        </td>
+                                                        <td className="jat-date">
+                                                            {a.appointment_date} · {a.appointment_time}
+                                                        </td>
+                                                        <td>
+                                                            <div className="jat-actions">
+                                                                <Button size="sm" variant="outline-primary" onClick={() => saveContactFromBooking(a)}>
+                                                                    Save Contact
+                                                                </Button>
+                                                                <Button size="sm" variant="outline-success" onClick={() => createCampaignFromBooking(a)}>
+                                                                    Campaign
+                                                                </Button>
+                                                                <Button size="sm" variant="outline-dark" onClick={() => bookFromBooking(a)}>
+                                                                    Book
+                                                                </Button>
+                                                                <Button size="sm" variant="outline-danger" onClick={() => deleteBookingMessage(a)}>
+                                                                    Delete
+                                                                </Button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
                     </Card>
                 </Col>
             </Row>

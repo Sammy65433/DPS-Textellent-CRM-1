@@ -104,7 +104,7 @@ function ContactsTable({
                                                 <td>
                                                     <span className={`jat-pill jat-pill-${status.tone}`}>{status.label}</span>
                                                 </td>
-                                                <td className="jat-sub" style={{ margin: 0 }}>
+                                                <td className="jat-date">
                                                     {contact.createdAt ? new Date(contact.createdAt).toLocaleDateString() : "—"}
                                                 </td>
                                                 <td onClick={(e) => e.stopPropagation()}>

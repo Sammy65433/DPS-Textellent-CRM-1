@@ -3,7 +3,7 @@
 
 .jat-table-wrap {
   border: 1px solid var(--border-light);
-  border-radius: 12px;
+  border-radius: 6px;
   overflow: hidden;
   background: var(--bg-card);
 }
@@ -152,7 +152,7 @@
 .jat-actions .btn {
   padding: 4px 10px;
   font-size: 0.78rem;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .jat-empty td {
@@ -164,6 +164,168 @@
 .jat-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.jat-date {
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+/* ---------- Square, professional corners ---------- */
+.crm-card {
+  border-radius: 10px !important;
+}
+
+.dashboard-page-tight .crm-card {
+  border-radius: 10px !important;
+}
+
+.btn {
+  border-radius: 7px !important;
+}
+
+.form-control,
+.form-select {
+  border-radius: 7px !important;
+}
+
+/* ---------- Brand colors everywhere (sidebar teal → purple, gold accent) ---------- */
+.btn-primary {
+  background: linear-gradient(135deg, #0f5c54, #146d73) !important;
+  border-color: #0f5c54 !important;
+  color: #fff !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+  background: linear-gradient(135deg, #0b4a44, #0f5c54) !important;
+  border-color: #0b4a44 !important;
+  color: #fff !important;
+}
+
+.btn-outline-primary {
+  color: #0f5c54 !important;
+  border-color: rgba(15, 92, 84, 0.55) !important;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus {
+  background: rgba(15, 92, 84, 0.1) !important;
+  border-color: #0f5c54 !important;
+  color: #0f5c54 !important;
+}
+
+.btn-dark {
+  background: #3b1f6e !important;
+  border-color: #3b1f6e !important;
+  color: #fff !important;
+}
+
+.btn-dark:hover,
+.btn-dark:focus,
+.btn-dark:active {
+  background: #2c174f !important;
+  border-color: #2c174f !important;
+  color: #fff !important;
+}
+
+.crm-main a:not(.btn):not(.nav-link) {
+  color: #146d73;
+}
+
+.crm-main a:not(.btn):not(.nav-link):hover {
+  color: #0f5c54;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #146d73 !important;
+  box-shadow: 0 0 0 0.2rem rgba(20, 109, 115, 0.18) !important;
+}
+
+/* ---------- JAT tables inside the dashboard's dark glass cards ----------
+   Keep the table itself light & crisp (like JAT recommended listings)
+   so it reads cleanly against the dark card. */
+.dashboard-page-tight .jat-table-wrap {
+  background: #fff;
+  border-color: rgba(20, 109, 115, 0.25);
+}
+
+.dashboard-page-tight .jat-table th {
+  color: #0f5c54 !important;
+  background: #eef7f5 !important;
+}
+
+.dashboard-page-tight .jat-table td {
+  color: #18312d !important;
+}
+
+.dashboard-page-tight .jat-table .jat-sub,
+.dashboard-page-tight .jat-table .jat-date {
+  color: #53615e !important;
+}
+
+.dashboard-page-tight .jat-table .jat-pill-green { color: #15803d !important; }
+.dashboard-page-tight .jat-table .jat-pill-blue { color: #0e7490 !important; }
+.dashboard-page-tight .jat-table .jat-pill-amber { color: #b45309 !important; }
+.dashboard-page-tight .jat-table .jat-pill-red { color: #b91c1c !important; }
+.dashboard-page-tight .jat-table .jat-pill-gray { color: #53615e !important; }
+.dashboard-page-tight .jat-table .jat-pill-purple { color: #6f42a8 !important; }
+.dashboard-page-tight .jat-table .jat-pill-teal { color: #0f5c54 !important; }
+.dashboard-page-tight .jat-table .jat-pill-gold { color: #8a6d1a !important; }
+
+.dashboard-page-tight .jat-table .jat-tag {
+  color: #6f42a8 !important;
+}
+
+.dashboard-page-tight .jat-table .btn-outline-primary {
+  color: #0f5c54 !important;
+  border-color: rgba(15, 92, 84, 0.55) !important;
+}
+
+.dashboard-page-tight .jat-table .btn-outline-primary:hover,
+.dashboard-page-tight .jat-table .btn-outline-primary:focus {
+  background: rgba(15, 92, 84, 0.1) !important;
+  border-color: #0f5c54 !important;
+  color: #0f5c54 !important;
+}
+
+.dashboard-page-tight .jat-table .btn-outline-danger {
+  color: #b91c1c !important;
+  border-color: rgba(185, 28, 28, 0.55) !important;
+}
+
+.dashboard-page-tight .jat-table .btn-outline-danger:hover,
+.dashboard-page-tight .jat-table .btn-outline-danger:focus {
+  background: rgba(185, 28, 28, 0.1) !important;
+  border-color: #b91c1c !important;
+  color: #b91c1c !important;
+}
+
+.dashboard-page-tight .jat-table .btn-outline-success {
+  color: #15803d !important;
+  border-color: rgba(21, 128, 61, 0.55) !important;
+}
+
+.dashboard-page-tight .jat-table .btn-outline-success:hover,
+.dashboard-page-tight .jat-table .btn-outline-success:focus {
+  background: rgba(21, 128, 61, 0.1) !important;
+  border-color: #15803d !important;
+  color: #15803d !important;
+}
+
+.dashboard-page-tight .jat-table .btn-outline-dark {
+  color: #3b1f6e !important;
+  border-color: rgba(59, 31, 110, 0.55) !important;
+}
+
+.dashboard-page-tight .jat-table .btn-outline-dark:hover,
+.dashboard-page-tight .jat-table .btn-outline-dark:focus {
+  background: rgba(59, 31, 110, 0.1) !important;
+  border-color: #3b1f6e !important;
+  color: #3b1f6e !important;
 }
 
 @media (max-width: 768px) {

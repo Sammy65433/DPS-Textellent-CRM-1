@@ -76,12 +76,12 @@ function CampaignList({
                                             <td className="jat-num">
                                                 {campaign.contactIds?.length || 0}
                                             </td>
-                                            <td className="jat-sub" style={{ margin: 0 }}>
+                                            <td className="jat-date">
                                                 {campaign.scheduledAt
                                                     ? new Date(campaign.scheduledAt).toLocaleString()
                                                     : "—"}
                                             </td>
-                                            <td className="jat-sub" style={{ margin: 0 }}>
+                                            <td className="jat-date">
                                                 {campaign.createdAt
                                                     ? new Date(campaign.createdAt).toLocaleDateString()
                                                     : "—"}

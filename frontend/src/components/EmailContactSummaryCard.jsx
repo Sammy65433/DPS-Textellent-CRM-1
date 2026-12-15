@@ -11,7 +11,7 @@ import {
     FaClock,
 } from "react-icons/fa";
 
-function EmailContactSummaryCard({ selectedContact, emailMessages = [] }) {
+function EmailContactSummaryCard({ selectedContact, emailMessages = [], conversation = [] }) {
     // Hooks must run in the same order when selecting and clearing contacts.
     const [summary, setSummary] = useState("");
     const [loadingSummary, setLoadingSummary] = useState(false);
@@ -49,7 +49,7 @@ function EmailContactSummaryCard({ selectedContact, emailMessages = [] }) {
         try {
             const result = await generateContactSummary({
                 contact: selectedContact,
-                messages: [],
+                messages: conversation,
                 emails: emailMessages,
             });
             setSummary(result.summary || "No summary available.");
@@ -90,6 +90,10 @@ function EmailContactSummaryCard({ selectedContact, emailMessages = [] }) {
                             </div>
 
                             <div className="contact-metrics">
+                                <div className="contact-metric-box">
+                                    <div className="contact-metric-value">{conversation.length}</div>
+                                    <div className="contact-metric-label">SMS</div>
+                                </div>
                                 <div className="contact-metric-box">
                                     <div className="contact-metric-value">{emailMessages.length}</div>
                                     <div className="contact-metric-label">Emails</div>
