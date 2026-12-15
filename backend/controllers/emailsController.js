@@ -81,7 +81,7 @@ export async function sendEmailMessage(req, res) {
     }
 
     const recipient = cleanEmail(toEmail || contact?.email);
-    const emailSubject = String(subject ?? "").trim();
+    const emailSubject = renderTemplate(String(subject ?? "").trim(), contact);
     const emailBody = renderTemplate(
       String(body || template?.body || "").trim(),
       contact

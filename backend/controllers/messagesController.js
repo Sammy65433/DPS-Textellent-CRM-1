@@ -9,8 +9,27 @@ import Media from "../models/Media.js";
 
 const DPS_SCOPE = "user123";
 
+const COMPANY_INFO = {
+  companyName: "DPS Professional Tax Services",
+  companyPhone: "(973) 327-2340",
+  companyEmail: "info@DPStaxpro.com",
+  companyAddress: "1811 Springfield Ave, Maplewood, NJ",
+  companyWebsite: "https://www.dpstaxpro.com",
+};
+
 function validId(value) {
   return mongoose.isValidObjectId(value);
+}
+
+function renderPlaceholders(text, contact) {
+  let result = String(text ?? "")
+    .replace(/{{firstName}}/g, contact?.firstName || "")
+    .replace(/{{lastName}}/g, contact?.lastName || "")
+    .replace(/{{fullName}}/g, `${contact?.firstName || ""} ${contact?.lastName || ""}`.trim());
+  for (const [key, val] of Object.entries(COMPANY_INFO)) {
+    result = result.replace(new RegExp(`{{${key}}}`, "g"), val);
+  }
+  return result;
 }
 
 export async function sendMessage(req, res) {
@@ -49,10 +68,7 @@ export async function sendMessage(req, res) {
       if (!finalBody) finalBody = template.body;
     }
 
-    finalBody = finalBody
-      .replace(/{{firstName}}/g, contact.firstName || "")
-      .replace(/{{lastName}}/g, contact.lastName || "")
-      .replace(/{{fullName}}/g, `${contact.firstName || ""} ${contact.lastName || ""}`.trim());
+    finalBody = renderPlaceholders(finalBody, contact);
 
     if ((!finalBody || finalBody.length > 1600) && !Array.isArray(mediaIds)) {
       return res.status(400).json({ error: "Enter a valid message." });
