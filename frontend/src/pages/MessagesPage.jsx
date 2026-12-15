@@ -4,6 +4,7 @@ import { FaSearch, FaTimes, FaChevronDown, FaChevronUp } from "react-icons/fa";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
 import ConversationPanel from "../components/ConversationPanel";
+import ContactSummaryCard from "../components/ContactSummaryCard";
 import ContactDocuments from "../components/ContactDocuments";
 
 function MessagesPage({
@@ -46,10 +47,6 @@ function MessagesPage({
                 .slice(0, 10),
         [messages]
     );
-
-    const byDateAsc = (a, b) => new Date(a.createdAt) - new Date(b.createdAt);
-    const lastSms = [...(conversation || [])].sort(byDateAsc).pop() || null;
-    const lastEmail = [...(emailMessages || [])].sort(byDateAsc).pop() || null;
 
     function openMessageContact(msg) {
         const contact = msg.contactId;
@@ -224,70 +221,14 @@ function MessagesPage({
                     {selectedContact && (
                         <section className="mt-3" aria-label="Selected contact information">
                             <h2 className="h6 mb-2">Contact Details</h2>
-                            <div className="jat-table-wrap">
-                                <div style={{ overflowX: "auto" }}>
-                                    <table className="jat-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Contact</th>
-                                                <th>Phone</th>
-                                                <th>Email</th>
-                                                <th className="jat-num">SMS</th>
-                                                <th className="jat-num">Emails</th>
-                                                <th>Tags</th>
-                                                <th>Notes</th>
-                                                <th>Last SMS</th>
-                                                <th>Last Email</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td>
-                                                    <div className="jat-cell-main">
-                                                        <strong>
-                                                            {selectedContact.firstName} {selectedContact.lastName}
-                                                        </strong>
-                                                        <span className="jat-sub">
-                                                            {selectedContact.createdAt
-                                                                ? `Added ${new Date(selectedContact.createdAt).toLocaleDateString()}`
-                                                                : ""}
-                                                        </span>
-                                                    </div>
-                                                </td>
-                                                <td>{selectedContact.phone || "—"}</td>
-                                                <td>{selectedContact.email || "—"}</td>
-                                                <td className="jat-num">{conversation.length}</td>
-                                                <td className="jat-num">{emailMessages.length}</td>
-                                                <td>
-                                                    {(selectedContact.tags || "")
-                                                        .split(",")
-                                                        .map((t) => t.trim())
-                                                        .filter(Boolean)
-                                                        .slice(0, 3)
-                                                        .map((t) => (
-                                                            <span key={t} className="jat-tag">{t}</span>
-                                                        ))}
-                                                </td>
-                                                <td
-                                                    className="jat-sub"
-                                                    style={{ maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                                                    title={selectedContact.notes || ""}
-                                                >
-                                                    {selectedContact.notes || "—"}
-                                                </td>
-                                                <td className="jat-date">
-                                                    {lastSms ? new Date(lastSms.createdAt).toLocaleString() : "—"}
-                                                </td>
-                                                <td className="jat-date">
-                                                    {lastEmail ? new Date(lastEmail.createdAt).toLocaleString() : "—"}
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+                            <ContactSummaryCard
+                                selectedContact={selectedContact}
+                                conversation={conversation}
+                                emailMessages={emailMessages}
+                                onSaveSummaryToNotes={onSaveSummaryToNotes}
+                            />
 
-                            <h2 className="h6 mb-2 mt-3">Documents</h2>
+                            <h2 className="h6 mb-2">Documents</h2>
                             <ContactDocuments
                                 key={selectedContact?._id || "none"}
                                 contactId={selectedContact?._id}

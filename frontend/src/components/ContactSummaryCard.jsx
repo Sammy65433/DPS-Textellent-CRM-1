@@ -10,6 +10,8 @@ import {
     FaStickyNote,
     FaClock,
     FaComments,
+    FaChevronDown,
+    FaChevronUp,
 } from "react-icons/fa";
 
 function ContactSummaryCard({
@@ -22,6 +24,8 @@ function ContactSummaryCard({
     const [loadingSummary, setLoadingSummary] = useState(false);
     const [suggestedTags, setSuggestedTags] = useState([]);
     const [loadingTags, setLoadingTags] = useState(false);
+    const [showNotes, setShowNotes] = useState(false);
+    const [showActivity, setShowActivity] = useState(false);
 
     useEffect(() => {
         // Do not carry AI output (or its save handler path) into another contact.
@@ -115,13 +119,22 @@ function ContactSummaryCard({
 
                         {selectedContact.notes && (
                             <div className="contact-notes-box mt-2 mb-3">
-                                <div className="fw-semibold d-flex align-items-center gap-2 mb-1">
+                                <div
+                                    className="fw-semibold d-flex align-items-center gap-2 mb-1"
+                                    style={{ cursor: "pointer", userSelect: "none" }}
+                                    onClick={() => setShowNotes((v) => !v)}
+                                >
                                     <FaStickyNote className="text-warning" />
                                     Notes
+                                    <span className="ms-auto text-muted">
+                                        {showNotes ? <FaChevronUp /> : <FaChevronDown />}
+                                    </span>
                                 </div>
-                                <div className="contact-notes-text">
-                                    {selectedContact.notes}
-                                </div>
+                                {showNotes && (
+                                    <div className="contact-notes-text">
+                                        {selectedContact.notes}
+                                    </div>
+                                )}
                             </div>
                         )}
 
@@ -237,11 +250,19 @@ function ContactSummaryCard({
                         </div>
 
                         <div className="contact-activity-box">
-                            <div className="fw-semibold d-flex align-items-center gap-2 mb-2">
+                            <div
+                                className="fw-semibold d-flex align-items-center gap-2 mb-2"
+                                style={{ cursor: "pointer", userSelect: "none" }}
+                                onClick={() => setShowActivity((v) => !v)}
+                            >
                                 <FaClock className="text-info" />
                                 Recent Activity
+                                <span className="ms-auto text-muted">
+                                    {showActivity ? <FaChevronUp /> : <FaChevronDown />}
+                                </span>
                             </div>
 
+                            {showActivity && (
                             <div className="activity-stack">
                                 <div className="activity-item">
                                     <div className="fw-semibold d-flex align-items-center gap-2">
@@ -285,6 +306,7 @@ function ContactSummaryCard({
                                     )}
                                 </div>
                             </div>
+                            )}
                         </div>
                     </div>
                 </div>
