@@ -1,5 +1,19 @@
-import { Card, ListGroup, Button, Badge } from "react-bootstrap";
-import { FaPaperPlane, FaTrash, FaClock, FaUsers, FaEdit } from "react-icons/fa";
+import { Card, Button, Badge } from "react-bootstrap";
+import { FaPaperPlane, FaTrash, FaEdit } from "react-icons/fa";
+
+const STATUS_TONE = {
+    sent: "green",
+    scheduled: "amber",
+    sending: "blue",
+    failed: "red",
+    draft: "gray",
+};
+
+const TYPE_TONE = {
+    sms: "teal",
+    email: "blue",
+    both: "purple",
+};
 
 function CampaignList({
     campaigns,
@@ -14,104 +28,105 @@ function CampaignList({
                 <Badge bg="secondary">{campaigns.length}</Badge>
             </Card.Header>
 
-            <ListGroup variant="flush">
-                {campaigns.length === 0 ? (
-                    <ListGroup.Item>No campaigns created yet.</ListGroup.Item>
-                ) : (
-                    campaigns.map(campaign => (
-                        <ListGroup.Item
-                            key={campaign._id}
-                            className="campaign-list-item"
-                        >
-                            <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
-                                <div className="campaign-list-main">
-                                    <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                        <div className="fw-semibold">{campaign.name}</div>
-
-                                        <Badge
-                                            bg={
-                                                campaign.status === "sent"
-                                                    ? "success"
-                                                    : campaign.status === "scheduled"
-                                                        ? "warning"
-                                                        : campaign.status === "sending"
-                                                            ? "info"
-                                                            : campaign.status === "failed"
-                                                                ? "danger"
-                                                                : "secondary"
-                                            }
-                                        >
-                                            {campaign.status}
-                                        </Badge>
-
-                                        <Badge bg="info" text="dark">
-                                            {campaign.type || "sms"}
-                                        </Badge>
-                                    </div>
-
-                                    {campaign.subject && (
-                                        <div className="small text-muted mb-1">
-                                            <strong>Subject:</strong> {campaign.subject}
-                                        </div>
-                                    )}
-
-                                    <div className="small text-muted d-flex align-items-center gap-3 flex-wrap">
-                                        <span>
-                                            <FaUsers className="me-1" />
-                                            {campaign.contactIds?.length || 0} recipients
-                                        </span>
-
-                                        {campaign.scheduledAt && (
-                                            <span className="scheduled-time">
-                                                <FaClock className="me-1" />
-                                                {new Date(campaign.scheduledAt).toLocaleString()}
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    <div className="small text-muted mt-1">
-                                        Created: {new Date(campaign.createdAt).toLocaleString()}
-                                    </div>
-                                </div>
-
-                                <div className="d-flex gap-2 flex-wrap">
-                                    <Button
-                                        size="sm"
-                                        variant="outline-primary"
-                                        onClick={() => onEditCampaign(campaign)}
-                                    >
-                                        <FaEdit className="me-1" />
-                                        Edit
-                                    </Button>
-
-                                    <Button
-                                        size="sm"
-                                        variant="dark"
-                                        onClick={() => onSendCampaign(campaign._id)}
-                                        disabled={campaign.status === "sent" || campaign.status === "sending"}
-                                    >
-                                        <FaPaperPlane className="me-1" />
-                                        {campaign.status === "sent"
-                                            ? "Sent"
-                                            : campaign.status === "sending"
-                                                ? "Sending…"
-                                                : "Send"}
-                                    </Button>
-
-                                    <Button
-                                        size="sm"
-                                        variant="outline-danger"
-                                        onClick={() => onDeleteCampaign(campaign._id)}
-                                    >
-                                        <FaTrash className="me-1" />
-                                        Delete
-                                    </Button>
-                                </div>
-                            </div>
-                        </ListGroup.Item>
-                    ))
-                )}
-            </ListGroup>
+            <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                <div style={{ overflowX: "auto" }}>
+                    <table className="jat-table">
+                        <thead>
+                            <tr>
+                                <th>Campaign</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th className="jat-num">Recipients</th>
+                                <th>Scheduled</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {campaigns.length === 0 ? (
+                                <tr>
+                                    <td colSpan={7} className="jat-empty">
+                                        No campaigns created yet.
+                                    </td>
+                                </tr>
+                            ) : (
+                                campaigns.map((campaign) => {
+                                    const status = campaign.status || "draft";
+                                    const type = campaign.type || "sms";
+                                    return (
+                                        <tr key={campaign._id}>
+                                            <td>
+                                                <div className="jat-cell-main">
+                                                    <strong>{campaign.name}</strong>
+                                                    {campaign.subject && (
+                                                        <span className="jat-sub">{campaign.subject}</span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span className={`jat-pill jat-pill-${TYPE_TONE[type] || "gray"}`}>
+                                                    {type}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span className={`jat-pill jat-pill-${STATUS_TONE[status] || "gray"}`}>
+                                                    {status}
+                                                </span>
+                                            </td>
+                                            <td className="jat-num">
+                                                {campaign.contactIds?.length || 0}
+                                            </td>
+                                            <td className="jat-sub" style={{ margin: 0 }}>
+                                                {campaign.scheduledAt
+                                                    ? new Date(campaign.scheduledAt).toLocaleString()
+                                                    : "—"}
+                                            </td>
+                                            <td className="jat-sub" style={{ margin: 0 }}>
+                                                {campaign.createdAt
+                                                    ? new Date(campaign.createdAt).toLocaleDateString()
+                                                    : "—"}
+                                            </td>
+                                            <td>
+                                                <div className="jat-actions">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline-primary"
+                                                        onClick={() => onEditCampaign(campaign)}
+                                                    >
+                                                        <FaEdit className="me-1" />
+                                                        Edit
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="dark"
+                                                        onClick={() => onSendCampaign(campaign._id)}
+                                                        disabled={status === "sent" || status === "sending"}
+                                                    >
+                                                        <FaPaperPlane className="me-1" />
+                                                        {status === "sent"
+                                                            ? "Sent"
+                                                            : status === "sending"
+                                                                ? "Sending…"
+                                                                : "Send"}
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline-danger"
+                                                        onClick={() => onDeleteCampaign(campaign._id)}
+                                                    >
+                                                        <FaTrash className="me-1" />
+                                                        Delete
+                                                    </Button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </Card>
     );
 }

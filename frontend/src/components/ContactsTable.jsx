@@ -1,5 +1,14 @@
-import { Card, Table, Form, Button, Badge } from "react-bootstrap";
+import { Card, Form, Button } from "react-bootstrap";
 import { FaSearch, FaTimes } from "react-icons/fa";
+
+function contactStatus(contact) {
+    const created = contact.createdAt ? new Date(contact.createdAt) : null;
+    if (!created) return { label: "No date", tone: "gray" };
+    const ageDays = (Date.now() - created.getTime()) / (24 * 60 * 60 * 1000);
+    if (ageDays <= 30) return { label: "Recent", tone: "green" };
+    if (ageDays <= 90) return { label: "Active", tone: "teal" };
+    return { label: "Inactive", tone: "gray" };
+}
 
 function ContactsTable({
     contacts,
@@ -13,7 +22,7 @@ function ContactsTable({
     return (
         <Card className="crm-card border-0">
             <Card.Body className="p-0">
-                <div className="contacts-controls-top-row d-flex align-items-center justify-content-between flex-wrap gap-2 p-3">
+                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2" style={{ borderBottom: "1px solid var(--border-light)" }}>
                     <div className="d-flex align-items-center gap-2 flex-wrap">
                         <div className="search-wrapper d-flex align-items-center">
                             <FaSearch className="me-2 text-muted" />
@@ -31,71 +40,90 @@ function ContactsTable({
                             )}
                         </div>
                     </div>
-                    <div className="d-flex gap-2">
-                        <Button size="sm" variant="light" onClick={() => { /* upload handled by parent */ }}>
-                            Upload
-                        </Button>
-                        <Button size="sm" variant="primary" onClick={() => { /* add handled by parent */ }}>
-                            + Add
-                        </Button>
-                    </div>
+                    <span className="jat-sub" style={{ margin: 0 }}>
+                        {contacts.length} contact{contacts.length === 1 ? "" : "s"}
+                    </span>
                 </div>
 
-                <div className="contacts-table-wrapper" style={{ overflowX: "auto" }}>
-                    <Table className="contacts-table table mb-0" size="sm">
-                        <thead>
-                            <tr>
-                                <th></th>
-                                <th>First Name</th>
-                                <th>Last Name</th>
-                                <th>Email</th>
-                                <th>Notes</th>
-                                <th>Mobile Phone</th>
-                                <th>Tags</th>
-                                <th>Created</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {contacts.length === 0 ? (
+                <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
+                    <div style={{ overflowX: "auto" }}>
+                        <table className="jat-table">
+                            <thead>
                                 <tr>
-                                    <td colSpan={9} className="text-center py-4 text-muted">
-                                        No contacts found
-                                    </td>
+                                    <th style={{ width: 32 }}></th>
+                                    <th>Contact</th>
+                                    <th>Phone</th>
+                                    <th>Tags</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
                                 </tr>
-                            ) : (
-                                contacts.map((contact) => (
-                                    <tr
-                                        key={contact._id}
-                                        className={selectedContact?._id === contact._id ? "table-active" : ""}
-                                        onClick={() => onSelectContact(contact)}
-                                        style={{ cursor: "pointer" }}
-                                    >
-                                        <td>
-                                            <Form.Check type="checkbox" onClick={(e) => e.stopPropagation()} />
-                                        </td>
-                                        <td>{contact.firstName}</td>
-                                        <td>{contact.lastName}</td>
-                                        <td>{contact.email}</td>
-                                        <td className="text-truncate" style={{ maxWidth: 180 }}>{contact.notes}</td>
-                                        <td>{contact.phone}</td>
-                                        <td>
-                                            {(contact.tags || "").split(",").filter(Boolean).map((t) => (
-                                                <Badge key={t} bg="secondary" className="me-1">{t.trim()}</Badge>
-                                            ))}
-                                        </td>
-                                        <td className="small text-muted">
-                                            {contact.createdAt ? new Date(contact.createdAt).toLocaleDateString() : ""}
-                                        </td>
-                                        <td>
-                                            <Button size="sm" variant="link" onClick={(e) => { e.stopPropagation(); onEditContact(contact); }}>Edit</Button>
-                                            <Button size="sm" variant="link" className="text-danger" onClick={(e) => { e.stopPropagation(); onDeleteContact(contact._id); }}>Delete</Button>
+                            </thead>
+                            <tbody>
+                                {contacts.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={7} className="jat-empty">
+                                            No contacts found
                                         </td>
                                     </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </Table>
+                                ) : (
+                                    contacts.map((contact) => {
+                                        const status = contactStatus(contact);
+                                        const name = `${contact.firstName || ""} ${contact.lastName || ""}`.trim();
+                                        return (
+                                            <tr
+                                                key={contact._id}
+                                                className={`jat-row-click${selectedContact?._id === contact._id ? " jat-row-selected" : ""}`}
+                                                onClick={() => onSelectContact(contact)}
+                                            >
+                                                <td onClick={(e) => e.stopPropagation()}>
+                                                    <Form.Check type="checkbox" />
+                                                </td>
+                                                <td>
+                                                    <div className="jat-cell-main">
+                                                        <strong>{name || "Unnamed contact"}</strong>
+                                                        <span className="jat-sub">{contact.email || "No email"}</span>
+                                                    </div>
+                                                </td>
+                                                <td>{contact.phone || "—"}</td>
+                                                <td>
+                                                    {(contact.tags || "")
+                                                        .split(",")
+                                                        .map((t) => t.trim())
+                                                        .filter(Boolean)
+                                                        .slice(0, 3)
+                                                        .map((t) => (
+                                                            <span key={t} className="jat-tag">{t}</span>
+                                                        ))}
+                                                    {(contact.tags || "").split(",").filter((t) => t.trim()).length > 3 && (
+                                                        <span className="jat-sub" style={{ display: "inline", marginLeft: 4 }}>
+                                                            +{(contact.tags || "").split(",").filter((t) => t.trim()).length - 3}
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td>
+                                                    <span className={`jat-pill jat-pill-${status.tone}`}>{status.label}</span>
+                                                </td>
+                                                <td className="jat-sub" style={{ margin: 0 }}>
+                                                    {contact.createdAt ? new Date(contact.createdAt).toLocaleDateString() : "—"}
+                                                </td>
+                                                <td onClick={(e) => e.stopPropagation()}>
+                                                    <div className="jat-actions">
+                                                        <Button size="sm" variant="outline-primary" onClick={() => onEditContact(contact)}>
+                                                            Edit
+                                                        </Button>
+                                                        <Button size="sm" variant="outline-danger" onClick={() => onDeleteContact(contact._id)}>
+                                                            Delete
+                                                        </Button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </Card.Body>
         </Card>

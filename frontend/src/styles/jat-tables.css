@@ -1,0 +1,178 @@
+/* JAT-style tracker tables — bordered, section rows, status pills.
+ * Uses the CRM palette (teal brand, purple accent, gold highlight). */
+
+.jat-table-wrap {
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-card);
+}
+
+.jat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.jat-table th {
+  background: var(--bg-soft);
+  color: var(--brand-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+
+.jat-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+  color: var(--text-main);
+}
+
+.jat-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.jat-table tbody tr.jat-row-click {
+  cursor: pointer;
+}
+
+.jat-table tbody tr.jat-row-click:hover td {
+  background: rgba(20, 109, 115, 0.05);
+}
+
+.jat-table tbody tr.jat-row-selected td {
+  background: rgba(20, 109, 115, 0.09);
+}
+
+.jat-table tbody tr.jat-row-open td {
+  background: var(--bg-soft);
+}
+
+.jat-cell-main strong {
+  display: block;
+  color: var(--text-main);
+}
+
+.jat-sub {
+  display: block;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  margin-top: 2px;
+}
+
+.jat-section-row td {
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border-light);
+  padding: 8px 12px;
+}
+
+.jat-section-row strong {
+  color: var(--brand-primary);
+}
+
+.jat-section-row .jat-sub {
+  display: inline;
+  margin-left: 6px;
+}
+
+.jat-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.jat-pill-green {
+  background: rgba(22, 163, 74, 0.13);
+  color: var(--brand-success);
+}
+
+.jat-pill-blue {
+  background: rgba(6, 182, 212, 0.13);
+  color: #0e7490;
+}
+
+.jat-pill-amber {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+}
+
+.jat-pill-red {
+  background: rgba(161, 38, 38, 0.12);
+  color: var(--brand-danger);
+}
+
+.jat-pill-gray {
+  background: rgba(83, 97, 94, 0.13);
+  color: var(--text-soft);
+}
+
+.jat-pill-purple {
+  background: rgba(111, 66, 168, 0.13);
+  color: var(--brand-accent);
+}
+
+.jat-pill-teal {
+  background: rgba(20, 109, 115, 0.13);
+  color: var(--brand-primary-2);
+}
+
+.jat-pill-gold {
+  background: rgba(245, 211, 108, 0.35);
+  color: #8a6d1a;
+}
+
+.jat-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  margin: 1px 2px 1px 0;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(111, 66, 168, 0.12);
+  color: var(--brand-accent);
+  white-space: nowrap;
+}
+
+.jat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.jat-actions .btn {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  border-radius: 8px;
+}
+
+.jat-empty td {
+  text-align: center;
+  color: var(--text-soft);
+  padding: 26px 12px;
+}
+
+.jat-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .jat-table {
+    min-width: 640px;
+    font-size: 0.8rem;
+  }
+  .jat-table th,
+  .jat-table td {
+    padding: 8px 10px;
+  }
+}
