@@ -251,6 +251,7 @@ function TemplatesPage({
                         </Card.Header>
 
                         <Collapse in={showTemplates}>
+                        <div>
                         <Card.Body className="template-list-body">
                             {templates.length === 0 ? (
                                 <div className="template-empty-state">
@@ -341,6 +342,7 @@ function TemplatesPage({
                                 </div>
                             )}
                         </Card.Body>
+                        </div>
                         </Collapse>
                     </Card>
                 </Col>

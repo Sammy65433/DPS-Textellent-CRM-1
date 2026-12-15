@@ -92,6 +92,7 @@ function MessagesPage({
                     {showRecent ? <FaChevronUp /> : <FaChevronDown />}
                 </Card.Header>
                 <Collapse in={showRecent}>
+                <div>
                 <ListGroup variant="flush" style={{ maxHeight: "280px", overflowY: "auto" }}>
                     {recentMessages.length === 0 ? (
                         <ListGroup.Item>No messages yet.</ListGroup.Item>
@@ -142,6 +143,7 @@ function MessagesPage({
                         })
                     )}
                 </ListGroup>
+                </div>
                 </Collapse>
             </Card>
 
@@ -266,7 +268,11 @@ function MessagesPage({
                                                             <span key={t} className="jat-tag">{t}</span>
                                                         ))}
                                                 </td>
-                                                <td style={{ maxWidth: 220 }} className="jat-sub">
+                                                <td
+                                                    className="jat-sub"
+                                                    style={{ maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                                                    title={selectedContact.notes || ""}
+                                                >
                                                     {selectedContact.notes || "—"}
                                                 </td>
                                                 <td className="jat-date">

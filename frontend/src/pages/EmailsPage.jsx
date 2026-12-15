@@ -187,6 +187,7 @@ function EmailsPage({
                         {showRecentEmails ? <FaChevronUp /> : <FaChevronDown />}
                     </Card.Header>
                     <Collapse in={showRecentEmails}>
+                    <div>
                     <ListGroup variant="flush" style={{ maxHeight: "280px", overflowY: "auto" }}>
                         {recentEmails.length === 0 ? (
                             <ListGroup.Item>No emails yet.</ListGroup.Item>
@@ -226,6 +227,7 @@ function EmailsPage({
                             })
                         )}
                     </ListGroup>
+                    </div>
                     </Collapse>
                 </Card>
 
