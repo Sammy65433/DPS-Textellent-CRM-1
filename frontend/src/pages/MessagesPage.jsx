@@ -29,6 +29,7 @@ function MessagesPage({
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
     const [showRecent, setShowRecent] = useState(false);
+    const [openPanel, setOpenPanel] = useState("conversation");
     const didAutoSelect = useRef(false);
 
     useEffect(() => {
@@ -206,34 +207,65 @@ function MessagesPage({
 
                 {/* Middle: conversation + contact details */}
                 <Col md={8}>
-                    <ConversationPanel
-                        selectedContact={selectedContact}
-                        conversation={conversation}
-                        loadingConversation={loadingConversation}
-                        messageForm={messageForm}
-                        setMessageForm={setMessageForm}
-                        templates={templates}
-                        onSendMessage={onSendMessage}
-                        onDeleteMessage={onDeleteMessage}
-                        onDeleteConversation={onDeleteConversation}
-                    />
+                    <div className="d-flex gap-2 mb-3 flex-wrap">
+                        {[
+                            ["conversation", "Conversation"],
+                            ["details", "Contact Details"],
+                            ["documents", "Documents"],
+                        ].map(([key, label]) => (
+                            <Button
+                                key={key}
+                                size="sm"
+                                variant={openPanel === key ? "primary" : "outline-primary"}
+                                onClick={() => setOpenPanel(key)}
+                            >
+                                {label}
+                            </Button>
+                        ))}
+                    </div>
 
-                    {selectedContact && (
-                        <section className="mt-3" aria-label="Selected contact information">
-                            <h2 className="h6 mb-2">Contact Details</h2>
-                            <ContactSummaryCard
-                                selectedContact={selectedContact}
-                                conversation={conversation}
-                                emailMessages={emailMessages}
-                                onSaveSummaryToNotes={onSaveSummaryToNotes}
-                            />
+                    {openPanel === "conversation" && (
+                        <ConversationPanel
+                            selectedContact={selectedContact}
+                            conversation={conversation}
+                            loadingConversation={loadingConversation}
+                            messageForm={messageForm}
+                            setMessageForm={setMessageForm}
+                            templates={templates}
+                            onSendMessage={onSendMessage}
+                            onDeleteMessage={onDeleteMessage}
+                            onDeleteConversation={onDeleteConversation}
+                        />
+                    )}
 
-                            <h2 className="h6 mb-2">Documents</h2>
-                            <ContactDocuments
-                                key={selectedContact?._id || "none"}
-                                contactId={selectedContact?._id}
-                            />
-                        </section>
+                    {openPanel === "details" && (
+                        selectedContact ? (
+                            <section aria-label="Selected contact information">
+                                <h2 className="h6 mb-2">Contact Details</h2>
+                                <ContactSummaryCard
+                                    selectedContact={selectedContact}
+                                    conversation={conversation}
+                                    emailMessages={emailMessages}
+                                    onSaveSummaryToNotes={onSaveSummaryToNotes}
+                                />
+                            </section>
+                        ) : (
+                            <p className="text-muted">Select a contact to view details.</p>
+                        )
+                    )}
+
+                    {openPanel === "documents" && (
+                        selectedContact ? (
+                            <section aria-label="Client documents">
+                                <h2 className="h6 mb-2">Documents</h2>
+                                <ContactDocuments
+                                    key={selectedContact?._id || "none"}
+                                    contactId={selectedContact?._id}
+                                />
+                            </section>
+                        ) : (
+                            <p className="text-muted">Select a contact to view documents.</p>
+                        )
                     )}
                 </Col>
             </Row>
