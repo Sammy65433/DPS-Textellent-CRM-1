@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Button, Card, Col, Form, ListGroup, Row, Spinner } from "react-bootstrap";
-import { FaSearch, FaTimes } from "react-icons/fa";
+import { Alert, Badge, Button, Card, Col, Collapse, Form, ListGroup, Row, Spinner } from "react-bootstrap";
+import { FaSearch, FaTimes, FaChevronDown, FaChevronUp } from "react-icons/fa";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
 import ConversationPanel from "../components/ConversationPanel";
@@ -28,6 +28,7 @@ function MessagesPage({
 }) {
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
+    const [showRecent, setShowRecent] = useState(false);
 
     const recentMessages = useMemo(
         () =>
@@ -66,10 +67,18 @@ function MessagesPage({
             {alert && <Alert variant={alert.variant}>{alert.message}</Alert>}
 
             <Card className="crm-card border-0 mb-3" data-tour="messages-recent">
-                <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
-                    <span>Recent Messages</span>
-                    <Badge bg="secondary">{recentMessages.length}</Badge>
+                <Card.Header
+                    className="card-header-clean d-flex justify-content-between align-items-center"
+                    style={{ cursor: "pointer", userSelect: "none" }}
+                    onClick={() => setShowRecent((v) => !v)}
+                >
+                    <span className="d-flex align-items-center gap-2">
+                        Recent Messages
+                        <Badge bg="secondary">{recentMessages.length}</Badge>
+                    </span>
+                    {showRecent ? <FaChevronUp /> : <FaChevronDown />}
                 </Card.Header>
+                <Collapse in={showRecent}>
                 <ListGroup variant="flush" style={{ maxHeight: "280px", overflowY: "auto" }}>
                     {recentMessages.length === 0 ? (
                         <ListGroup.Item>No messages yet.</ListGroup.Item>
@@ -120,6 +129,7 @@ function MessagesPage({
                         })
                     )}
                 </ListGroup>
+                </Collapse>
             </Card>
 
             <Row className="g-3">

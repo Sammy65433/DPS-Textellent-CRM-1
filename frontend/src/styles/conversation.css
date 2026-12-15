@@ -2,7 +2,7 @@
   min-height: 180px;
   max-height: 300px;
   overflow-y: auto;
-  background: linear-gradient(180deg, #0f5c54 0%, #3b1f6e 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, #f5f9ff 100%);
   padding: 1rem;
 }
 
@@ -31,7 +31,7 @@
 
 
 .conversation-empty {
-    color: #f5e7c0;
+    color: var(--text-soft);
     font-size: 0.97rem;
 }
 
@@ -61,15 +61,15 @@
 }
 
 .message-bubble.outbound {
-    background: linear-gradient(135deg, #f5d36c, #e8b93f);
-    color: #3b1f6e;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: white;
     border-bottom-right-radius: 6px;
 }
 
 .message-bubble.inbound {
-    background: #ffffff;
+    background: white;
     color: var(--text-main);
-    border: 1px solid rgba(245, 211, 108, 0.35);
+    border: 1px solid var(--border-light);
     border-bottom-left-radius: 6px;
 }
 
@@ -85,7 +85,7 @@
 }
 
 .message-bubble.outbound .message-meta {
-    color: rgba(59, 31, 110, 0.75);
+    color: rgba(255, 255, 255, 0.88);
 }
 
 .message-bubble.inbound .message-meta {

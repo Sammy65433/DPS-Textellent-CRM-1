@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Button, Card, Col, ListGroup, Row, Spinner } from "react-bootstrap";
-import { FaTrash } from "react-icons/fa";
+import { Alert, Badge, Button, Card, Col, Collapse, ListGroup, Row, Spinner } from "react-bootstrap";
+import { FaTrash, FaChevronDown, FaChevronUp } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
@@ -37,6 +37,7 @@ function EmailsPage({
     onDeleteEmailConversation,
 }) {
     const [searchTerm, setSearchTerm] = useState("");
+    const [showRecentEmails, setShowRecentEmails] = useState(false);
     const [sendingInvite, setSendingInvite] = useState(false);
     const [inviteFeedback, setInviteFeedback] = useState(null);
     const navigate = useNavigate();
@@ -174,10 +175,18 @@ function EmailsPage({
                 )}
 
                 <Card className="crm-card border-0 mb-3" data-tour="emails-recent">
-                    <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
-                        <span>Recent Emails</span>
-                        <Badge bg="secondary">{recentEmails.length}</Badge>
+                    <Card.Header
+                        className="card-header-clean d-flex justify-content-between align-items-center"
+                        style={{ cursor: "pointer", userSelect: "none" }}
+                        onClick={() => setShowRecentEmails((v) => !v)}
+                    >
+                        <span className="d-flex align-items-center gap-2">
+                            Recent Emails
+                            <Badge bg="secondary">{recentEmails.length}</Badge>
+                        </span>
+                        {showRecentEmails ? <FaChevronUp /> : <FaChevronDown />}
                     </Card.Header>
+                    <Collapse in={showRecentEmails}>
                     <ListGroup variant="flush" style={{ maxHeight: "280px", overflowY: "auto" }}>
                         {recentEmails.length === 0 ? (
                             <ListGroup.Item>No emails yet.</ListGroup.Item>
@@ -217,6 +226,7 @@ function EmailsPage({
                             })
                         )}
                     </ListGroup>
+                    </Collapse>
                 </Card>
 
                 <Row className="g-4">

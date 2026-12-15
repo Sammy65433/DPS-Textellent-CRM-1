@@ -1,5 +1,5 @@
-import { Alert, Row, Col, Card, Button, Badge, Form, Modal } from "react-bootstrap";
-import { FaFileAlt, FaTags, FaEye, FaLightbulb, FaMagic, FaBullhorn, FaEnvelope, FaCommentDots, FaCalendarCheck, FaEdit } from "react-icons/fa";
+import { Alert, Row, Col, Card, Button, Badge, Collapse, Form, Modal } from "react-bootstrap";
+import { FaFileAlt, FaTags, FaEye, FaLightbulb, FaMagic, FaBullhorn, FaEnvelope, FaCommentDots, FaCalendarCheck, FaEdit, FaChevronDown, FaChevronUp } from "react-icons/fa";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
@@ -31,6 +31,7 @@ function TemplatesPage({
     const [editName, setEditName] = useState("");
     const [editBody, setEditBody] = useState("");
     const [showAI, setShowAI] = useState(false);
+    const [showTemplates, setShowTemplates] = useState(false);
     const [aiGoal, setAiGoal] = useState("");
     const [aiTone, setAiTone] = useState("professional and friendly");
     const [aiLoading, setAiLoading] = useState(false);
@@ -236,14 +237,20 @@ function TemplatesPage({
 
                 <Col lg={7}>
                     <Card className="crm-card page-panel-templates-secondary border-0" data-tour="templates-list">
-                        <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
+                        <Card.Header
+                            className="card-header-clean d-flex justify-content-between align-items-center"
+                            style={{ cursor: "pointer", userSelect: "none" }}
+                            onClick={() => setShowTemplates((v) => !v)}
+                        >
                             <div className="d-flex align-items-center gap-2">
                                 <FaTags className="text-warning" />
                                 Saved Templates
+                                <Badge bg="secondary">{templates.length}</Badge>
                             </div>
-                            <Badge bg="secondary">{templates.length}</Badge>
+                            {showTemplates ? <FaChevronUp /> : <FaChevronDown />}
                         </Card.Header>
 
+                        <Collapse in={showTemplates}>
                         <Card.Body className="template-list-body">
                             {templates.length === 0 ? (
                                 <div className="template-empty-state">
@@ -334,6 +341,7 @@ function TemplatesPage({
                                 </div>
                             )}
                         </Card.Body>
+                        </Collapse>
                     </Card>
                 </Col>
             </Row>
