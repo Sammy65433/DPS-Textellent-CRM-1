@@ -349,6 +349,19 @@ button.logout-btn {
   width: 64px;
 }
 
+/* Collapsed rail is only 64px — stack logo over toggle so the
+   reopen button isn't clipped by overflow:hidden. */
+.crm-sidebar.collapsed .crm-sidebar__header {
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 0.5rem;
+}
+
+.crm-sidebar.collapsed .crm-sidebar__toggle {
+  margin-left: 0;
+  align-self: center;
+}
+
 .crm-sidebar__header {
   display: flex;
   align-items: center;
