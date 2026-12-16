@@ -25,7 +25,7 @@
 
 .booking-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(340px, 1fr);
+  grid-template-columns: minmax(0, 2.3fr) minmax(320px, 1fr);
   align-items: start;
   gap: 20px;
 }
@@ -260,8 +260,9 @@
 }
 
 .booking-day-appointments {
-  padding-bottom: 20px;
-  border-bottom: 1px solid #dbe7e3;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #dbe7e3;
 }
 
 .booking-day-appointments h2,
@@ -821,6 +822,10 @@
   border-color: #475569;
   background: #203247;
   color: #f1f5f9;
+}
+
+[data-theme="dark"] .booking-day-appointments {
+  border-top-color: rgba(148, 163, 184, 0.25);
 }
 
 [data-theme="dark"] .booking-muted {

@@ -1302,9 +1302,7 @@ async function sendAccountLinkInvitation(appointment) {
                                 )}
                             </div>
                         )}
-                    </section>
 
-                    <aside className="booking-panel booking-side-panel" ref={sidePanelRef}>
                         <div className="booking-day-appointments">
                             <h2>Appointments on {formatDate(day)}</h2>
                             <p className="booking-muted">
@@ -1461,6 +1459,9 @@ async function sendAccountLinkInvitation(appointment) {
                                 </div>
                             )}
                         </div>
+                    </section>
+
+                    <aside className="booking-panel booking-side-panel" ref={sidePanelRef}>
 
                         <div className="booking-form-section" data-tour="booking-form">
                             <button
