@@ -25,7 +25,7 @@
 
 .booking-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+  grid-template-columns: minmax(0, 1.9fr) minmax(340px, 1fr);
   align-items: start;
   gap: 20px;
 }
@@ -113,13 +113,13 @@
 .booking-calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 .booking-weekday {
-  padding: 8px 0;
+  padding: 10px 0;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .booking-calendar .booking-day {
@@ -127,10 +127,10 @@
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  min-height: 62px;
-  padding: 7px;
+  min-height: 96px;
+  padding: 10px;
   border: 1px solid #d7e4df;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
   color: #18312d;
   text-align: left;
@@ -139,7 +139,7 @@
 }
 
 .booking-calendar .booking-day strong {
-  font-size: 0.95rem;
+  font-size: 1.15rem;
 }
 
 .booking-calendar .booking-day.outside {
@@ -154,13 +154,41 @@
 }
 
 .booking-count {
-  margin-top: 7px;
-  padding: 3px 6px;
+  margin-top: 8px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: #d9eee8;
   color: #14584d;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
+}
+
+.booking-form-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #b8d0c9;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0f5c54, #146d73);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.booking-form-toggle:hover {
+  border-color: #0f5c54;
+  filter: brightness(1.08);
+}
+
+.booking-form-toggle-icon {
+  font-size: 0.8rem;
+  width: 1.2em;
+  text-align: center;
 }
 
 .booking-week-view {

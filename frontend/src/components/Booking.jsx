@@ -215,6 +215,7 @@ export default function Booking({ theme, onToggleTheme }) {
     const [blocking, setBlocking] = useState(false);
 
     const [showAiSchedule, setShowAiSchedule] = useState(false);
+    const [showBookingForm, setShowBookingForm] = useState(false);
     const [aiScheduleRequest, setAiScheduleRequest] = useState("");
     const [aiScheduleLoading, setAiScheduleLoading] = useState(false);
     const [aiScheduleMessage, setAiScheduleMessage] = useState("");
@@ -1462,6 +1463,20 @@ async function sendAccountLinkInvitation(appointment) {
                         </div>
 
                         <div className="booking-form-section" data-tour="booking-form">
+                            <button
+                                type="button"
+                                className="booking-form-toggle"
+                                onClick={() => setShowBookingForm((v) => !v)}
+                                aria-expanded={showBookingForm}
+                            >
+                                <span className="booking-form-toggle-icon">
+                                    {showBookingForm ? "▾" : "▸"}
+                                </span>
+                                {showBookingForm ? "Hide booking form" : "Book appointment"}
+                            </button>
+
+                            {showBookingForm && (
+                            <>
                             <div className="booking-ai-schedule mb-3" data-tour="booking-ai">
                                 <button
                                     type="button"
@@ -2053,6 +2068,8 @@ async function sendAccountLinkInvitation(appointment) {
                                 <p className="booking-status" role="status">
                                     {bookingSuccess}
                                 </p>
+                            )}
+                            </>
                             )}
                         </div>
                     </aside>
