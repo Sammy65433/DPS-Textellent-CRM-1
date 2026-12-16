@@ -416,3 +416,94 @@
     padding: 8px 10px;
   }
 }
+
+/* ---------- Dark mode: force readable JAT tables everywhere ----------
+   CSS vars should handle this, but several pages render tables outside
+   themed wrappers — these !important rules guarantee contrast. */
+[data-theme="dark"] .jat-table-wrap {
+  background: rgba(15, 23, 42, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+[data-theme="dark"] .jat-table th {
+  background: rgba(148, 163, 184, 0.1) !important;
+  color: #f5e7c0 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+[data-theme="dark"] .jat-table td {
+  color: #e8eef7 !important;
+  border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+[data-theme="dark"] .jat-table .jat-cell-main strong,
+[data-theme="dark"] .jat-table tbody td {
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .jat-table .jat-sub,
+[data-theme="dark"] .jat-table .jat-date,
+[data-theme="dark"] .jat-table .jat-empty td {
+  color: #a9b8cc !important;
+}
+
+[data-theme="dark"] .jat-table .jat-pill-green { color: #4ade80 !important; }
+[data-theme="dark"] .jat-table .jat-pill-blue { color: #38bdf8 !important; }
+[data-theme="dark"] .jat-table .jat-pill-amber { color: #fbbf24 !important; }
+[data-theme="dark"] .jat-table .jat-pill-red { color: #f87171 !important; }
+[data-theme="dark"] .jat-table .jat-pill-gray { color: #a9b8cc !important; }
+[data-theme="dark"] .jat-table .jat-pill-purple { color: #c4b5fd !important; }
+[data-theme="dark"] .jat-table .jat-pill-teal { color: #5eead4 !important; }
+[data-theme="dark"] .jat-table .jat-pill-gold { color: #f5d36c !important; }
+
+[data-theme="dark"] .jat-table .jat-tag {
+  color: #c4b5fd !important;
+  background: rgba(139, 92, 246, 0.18) !important;
+}
+
+/* Dashboard's "white table on dark card" look — flip to dark in dark mode */
+[data-theme="dark"] .dashboard-page-tight .jat-table-wrap {
+  background: rgba(15, 23, 42, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+[data-theme="dark"] .dashboard-page-tight .jat-table th {
+  color: #f5e7c0 !important;
+  background: rgba(148, 163, 184, 0.1) !important;
+}
+
+[data-theme="dark"] .dashboard-page-tight .jat-table td {
+  color: #e8eef7 !important;
+}
+
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-sub,
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-date {
+  color: #a9b8cc !important;
+}
+
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-pill-green { color: #4ade80 !important; }
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-pill-blue { color: #38bdf8 !important; }
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-pill-amber { color: #fbbf24 !important; }
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-pill-red { color: #f87171 !important; }
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-pill-gray { color: #a9b8cc !important; }
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-pill-purple { color: #c4b5fd !important; }
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-pill-teal { color: #5eead4 !important; }
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-pill-gold { color: #f5d36c !important; }
+
+[data-theme="dark"] .dashboard-page-tight .jat-table .jat-tag {
+  color: #c4b5fd !important;
+}
+
+/* Native controls in dark mode — stops black checkboxes/scrollbars */
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] input[type="checkbox"],
+[data-theme="dark"] input[type="radio"] {
+  accent-color: #f5d36c;
+}
