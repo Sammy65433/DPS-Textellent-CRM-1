@@ -311,3 +311,102 @@
   accent-color: #0f5c54;
   cursor: pointer;
 }
+
+.login-forgot {
+  text-align: right;
+  margin-top: -0.4rem;
+}
+
+.login-forgot a {
+  color: #6e4483;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.login-forgot a:hover {
+  color: #0f5c54;
+  text-decoration: underline;
+}
+
+/* Dark theme — login card, text, inputs, and links */
+[data-theme="dark"] .login-page {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(139, 92, 246, 0.22), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(32, 167, 155, 0.25), transparent 45%),
+    linear-gradient(135deg, #0b1120 0%, #1e1b4b 55%, #082f2e 100%);
+}
+
+[data-theme="dark"] .login-card {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(245, 211, 108, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .login-logo {
+  background: #fff;
+}
+
+[data-theme="dark"] .login-icon {
+  background: linear-gradient(135deg, #0f5c54, #6e4483);
+  color: #f5d36c;
+  border: 1px solid rgba(245, 211, 108, 0.6);
+}
+
+[data-theme="dark"] .login-card h1 {
+  color: #e8eef7;
+}
+
+[data-theme="dark"] .login-text {
+  color: #a6d0ff;
+}
+
+[data-theme="dark"] .login-form label {
+  color: #e8eef7;
+}
+
+[data-theme="dark"] .login-form label svg {
+  color: #f5d36c;
+}
+
+[data-theme="dark"] .login-form input {
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #e8eef7;
+}
+
+[data-theme="dark"] .login-form input::placeholder {
+  color: #64748b;
+}
+
+[data-theme="dark"] .login-form input:focus {
+  border-color: rgba(245, 211, 108, 0.55);
+  box-shadow: 0 0 0 4px rgba(245, 211, 108, 0.12);
+}
+
+[data-theme="dark"] .login-forgot a {
+  color: #f5d36c;
+}
+
+[data-theme="dark"] .login-forgot a:hover {
+  color: #a6d0ff;
+}
+
+[data-theme="dark"] .login-show-password {
+  color: #a6d0ff;
+}
+
+[data-theme="dark"] .login-password-toggle {
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #a6d0ff;
+}
+
+[data-theme="dark"] .login-password-toggle:hover {
+  background: #1e293b;
+}
+
+[data-theme="dark"] .login-status {
+  background: rgba(29, 78, 216, 0.18);
+  color: #93c5fd;
+  border: 1px solid rgba(147, 197, 253, 0.3);
+}
