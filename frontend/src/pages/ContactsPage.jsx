@@ -473,8 +473,9 @@ function ContactsPage({
                     />
 
                     {selectedContact && (
-                        <section className="mt-3" aria-label="Selected contact information">
-                            <h2 className="h6 mb-2">Contact Details</h2>
+                        <Card className="crm-card border-0 mt-3" aria-label="Selected contact information">
+                            <Card.Body>
+                            <h2 className="h6 mb-2 contact-detail-heading">Contact Details</h2>
                             <div data-tour="contacts-summary">
                                 <ContactSummaryCard
                                     selectedContact={selectedContact}
@@ -533,12 +534,13 @@ function ContactsPage({
                                 </Button>
                             </div>
 
-                            <h2 className="h6 mb-2">Documents</h2>
+                            <h2 className="h6 mb-2 contact-detail-heading">Documents</h2>
                             <ContactDocuments
                                 key={selectedContact?._id || "none"}
                                 contactId={selectedContact?._id}
                             />
-                        </section>
+                            </Card.Body>
+                        </Card>
                     )}
                 </Col>
 
