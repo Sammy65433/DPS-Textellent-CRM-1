@@ -1049,9 +1049,20 @@ async function sendAccountLinkInvitation(appointment) {
                         <h1><FaCalendarAlt style={{ marginRight: 10, verticalAlign: "middle" }} />Booking Calendar</h1>
                         <p>View appointments, manage visits, and coordinate preparers for DPS customers.</p>
                     </div>
+                    <button
+                        type="button"
+                        className="booking-form-toggle"
+                        onClick={() => setShowBookingForm((v) => !v)}
+                        aria-expanded={showBookingForm}
+                    >
+                        <span className="booking-form-toggle-icon">
+                            {showBookingForm ? "▾" : "▸"}
+                        </span>
+                        {showBookingForm ? "Hide booking form" : "Book appointment"}
+                    </button>
                 </div>
 
-                <div className="booking-workspace">
+                <div className={`booking-workspace${showBookingForm ? "" : " booking-workspace-form-closed"}`}>
                     <section
                         className="booking-panel booking-calendar-panel"
                         aria-label="Appointment calendar"
@@ -1461,22 +1472,10 @@ async function sendAccountLinkInvitation(appointment) {
                         </div>
                     </section>
 
+                    {showBookingForm && (
                     <aside className="booking-panel booking-side-panel" ref={sidePanelRef}>
 
                         <div className="booking-form-section" data-tour="booking-form">
-                            <button
-                                type="button"
-                                className="booking-form-toggle"
-                                onClick={() => setShowBookingForm((v) => !v)}
-                                aria-expanded={showBookingForm}
-                            >
-                                <span className="booking-form-toggle-icon">
-                                    {showBookingForm ? "▾" : "▸"}
-                                </span>
-                                {showBookingForm ? "Hide booking form" : "Book appointment"}
-                            </button>
-
-                            {showBookingForm && (
                             <>
                             <div className="booking-ai-schedule mb-3" data-tour="booking-ai">
                                 <button
@@ -2071,9 +2070,9 @@ async function sendAccountLinkInvitation(appointment) {
                                 </p>
                             )}
                             </>
-                            )}
                         </div>
                     </aside>
+                    )}
                 </div>
 
                 <section className="booking-panel">
