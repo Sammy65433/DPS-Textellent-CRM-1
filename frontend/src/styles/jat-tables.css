@@ -10,7 +10,11 @@
 
 .jat-table {
   width: 100%;
-  border-collapse: collapse;
+  /* separate + 0 spacing: collapsed borders get clipped by the
+     overflow-x scroll wrapper, which makes row lines look cut off.
+     Separate borders render fully on every cell. */
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.88rem;
 }
 
