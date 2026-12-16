@@ -1435,3 +1435,9 @@
     background-color: rgba(139, 92, 246, 0.12) !important;
     color: #f1f5f9;
 }
+
+/* Dark mode: soft surfaces were 5% white — nearly invisible on dark cards */
+[data-theme="dark"] .crm-soft-surface {
+    background: rgba(148, 163, 184, 0.14);
+    border: 1px solid rgba(245, 211, 108, 0.4);
+}

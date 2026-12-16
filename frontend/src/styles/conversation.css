@@ -136,3 +136,14 @@
     background: rgba(15, 23, 42, 0.96) !important;
     border-top: 1px solid rgba(51, 65, 85, 0.9) !important;
 }
+/* Dark mode: inbound bubbles were #1e293b on a #0f172a body — nearly
+   invisible. Lighten the bubble and strengthen the border. */
+[data-theme="dark"] .message-bubble.inbound,
+[data-theme="dark"] .email-bubble {
+    background: #334155;
+    border: 1px solid rgba(148, 163, 184, 0.55);
+}
+
+[data-theme="dark"] .message-bubble.outbound {
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+}
