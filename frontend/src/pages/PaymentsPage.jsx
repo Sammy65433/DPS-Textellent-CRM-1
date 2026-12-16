@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Form, Row, Spinner, Table } from "react-bootstrap";
-import { FaReceipt, FaTrash } from "react-icons/fa";
+import { FaDownload, FaReceipt, FaTrash } from "react-icons/fa";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
 import {
@@ -46,6 +46,7 @@ function PaymentsPage({ theme, onToggleTheme, alert }) {
 
   const [search, setSearch] = useState("");
   const [methodFilter, setMethodFilter] = useState("all");
+  const [exportPeriod, setExportPeriod] = useState("all");
 
   async function load() {
     setLoading(true);
@@ -96,6 +97,108 @@ function PaymentsPage({ theme, onToggleTheme, alert }) {
     () => filtered.reduce((sum, p) => sum + (Number(p.amount) || 0), 0),
     [filtered]
   );
+
+  const exportPeriods = useMemo(() => {
+    const months = new Map();
+    const years = new Set();
+
+    for (const p of payments) {
+      const d = new Date(p.paidAt);
+      if (Number.isNaN(d.getTime())) continue;
+
+      const monthKey = d.toISOString().slice(0, 7);
+      const yearKey = d.toISOString().slice(0, 4);
+      years.add(yearKey);
+
+      if (!months.has(monthKey)) {
+        months.set(monthKey, {
+          value: `month:${monthKey}`,
+          label: d.toLocaleDateString([], { month: "long", year: "numeric" })
+        });
+      }
+    }
+
+    const yearOptions = [...years]
+      .sort()
+      .reverse()
+      .map((y) => ({ value: `year:${y}`, label: `Year ${y}` }));
+
+    const monthOptions = [...months.values()].sort((a, b) =>
+      b.value.localeCompare(a.value)
+    );
+
+    return [
+      { value: "all", label: "All time" },
+      ...yearOptions,
+      ...monthOptions
+    ];
+  }, [payments]);
+
+  function exportPaymentsCsv() {
+    const [kind, key] = exportPeriod.split(":");
+
+    const rows = payments.filter((p) => {
+      if (kind === "all" || !key) return true;
+
+      const d = new Date(p.paidAt);
+      if (Number.isNaN(d.getTime())) return false;
+
+      return d.toISOString().startsWith(key);
+    });
+
+    if (rows.length === 0) {
+      setError("No payments in that period to export.");
+      return;
+    }
+
+    const esc = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const header = [
+      "Date",
+      "Client",
+      "Amount",
+      "Method",
+      "Receipt #",
+      "Note",
+      "Receipt emailed",
+      "Receipt texted"
+    ];
+
+    const lines = [header.map(esc).join(",")];
+
+    for (const p of rows) {
+      lines.push(
+        [
+          new Date(p.paidAt).toLocaleDateString(),
+          contactName(p),
+          Number(p.amount || 0).toFixed(2),
+          METHOD_LABELS[p.method] || p.method || "",
+          p.receiptNumber || "",
+          p.note || "",
+          p.receiptEmailedAt ? new Date(p.receiptEmailedAt).toLocaleString() : "",
+          p.receiptTextedAt ? new Date(p.receiptTextedAt).toLocaleString() : ""
+        ]
+          .map(esc)
+          .join(",")
+      );
+    }
+
+    const total = rows.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    lines.push("");
+    lines.push(`${esc("TOTAL")} ,${esc("")} ,${esc(total.toFixed(2))}`);
+
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], {
+      type: "text/csv;charset=utf-8"
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `dps-payments-${exportPeriod === "all" ? "all" : exportPeriod.replace(":", "-")}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setNotice(`Exported ${rows.length} payment${rows.length === 1 ? "" : "s"} (${exportPeriod === "all" ? "all time" : exportPeriod.replace(":", " ")}).`);
+  } // end exportPaymentsCsv
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -284,6 +387,29 @@ function PaymentsPage({ theme, onToggleTheme, alert }) {
                     </option>
                   ))}
                 </Form.Select>
+                <Form.Select
+                  size="sm"
+                  style={{ width: 170 }}
+                  value={exportPeriod}
+                  onChange={(e) => setExportPeriod(e.target.value)}
+                  title="Export period"
+                >
+                  {exportPeriods.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </Form.Select>
+                <Button
+                  size="sm"
+                  variant="outline-primary"
+                  onClick={exportPaymentsCsv}
+                  disabled={payments.length === 0}
+                  title="Download payments as CSV (opens in Excel/Numbers for printing or records)"
+                >
+                  <FaDownload className="me-1" />
+                  Export CSV
+                </Button>
               </div>
             </Card.Header>
             <Card.Body>

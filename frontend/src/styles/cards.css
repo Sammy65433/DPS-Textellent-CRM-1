@@ -1366,3 +1366,72 @@
         overflow-y: auto;
     }
 }
+
+/* ---------- Dark mode readability for all crm-cards ----------
+   Pages outside .dashboard-page-tight (contacts, payments, etc.) never got
+   the light-text overrides, leaving Bootstrap .text-muted and body text
+   unreadable on the dark card backgrounds. */
+[data-theme="dark"] .crm-card {
+    color: var(--text-main);
+}
+
+[data-theme="dark"] .crm-card .text-muted,
+[data-theme="dark"] .crm-card .text-secondary,
+[data-theme="dark"] .crm-card small {
+    color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .crm-card .text-dark,
+[data-theme="dark"] .crm-card .text-body,
+[data-theme="dark"] .crm-card h1,
+[data-theme="dark"] .crm-card h2,
+[data-theme="dark"] .crm-card h3,
+[data-theme="dark"] .crm-card h4,
+[data-theme="dark"] .crm-card h5,
+[data-theme="dark"] .crm-card h6,
+[data-theme="dark"] .crm-card .fw-bold,
+[data-theme="dark"] .crm-card strong,
+[data-theme="dark"] .crm-card td,
+[data-theme="dark"] .crm-card th {
+    color: #f1f5f9;
+}
+
+[data-theme="dark"] .crm-card .form-control,
+[data-theme="dark"] .crm-card .form-select,
+[data-theme="dark"] .crm-card textarea.form-control {
+    background-color: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+
+[data-theme="dark"] .crm-card .form-control::placeholder {
+    color: #64748b;
+}
+
+[data-theme="dark"] .crm-card .contact-tag-badge {
+    background: rgba(139, 92, 246, 0.18);
+    color: #c4b5fd;
+}
+
+[data-theme="dark"] .crm-card .badge.bg-secondary,
+[data-theme="dark"] .crm-card .badge.bg-light,
+[data-theme="dark"] .crm-card .badge.bg-dark {
+    background-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .crm-card .table,
+[data-theme="dark"] .crm-card table {
+    color: var(--text-main);
+}
+
+[data-theme="dark"] .crm-card .table > :not(caption) > * > * {
+    background-color: transparent;
+    color: var(--text-main);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="dark"] .crm-card .table-hover > tbody > tr:hover > * {
+    background-color: rgba(139, 92, 246, 0.12) !important;
+    color: #f1f5f9;
+}
