@@ -93,9 +93,9 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 ### Automations
 - Out-of-Office: save a date range, active preference, channels, and SMS/email response text
 - After-Hours: save an overnight time window, active preference, channels, and response text
-- Current responder status: those settings are stored, but inbound SMS/email processing is not connected, so automatic replies are not sent yet
+- Current responder status: inbound SMS is connected — the Twilio webhook stores inbound texts and the auto-responder sends SMS replies for out-of-office/after-hours settings. Inbound email processing is not connected, so email auto-replies are not sent yet
 - Birthday Greeting: the daily scheduler currently sends a fixed email around 9 AM ET to matching contacts and deduplicates by date; editable active/channel/message/send-time settings are saved for future delivery support and are not all used by the current scheduler
-- Channels: SMS only, Email only, or SMS + Email. SMS requires configured Twilio and does not send in mock mode
+- Channels: SMS only, Email only, or SMS + Email. SMS sends via the configured Twilio account; mock mode only applies when `MOCK_SMS=true`
 - Dedicated guided tour explains each card, placeholders, testing, and current delivery limitations
 
 ### Analytics (Reports)

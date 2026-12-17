@@ -276,7 +276,7 @@ Its existing capabilities include:
 - Analytics
 - Staff/admin login and admin-only invitations
 
-**SMS has been tested in mock mode; do not describe it as verified production Twilio delivery.** Email-only campaign testing was performed, but consent, per-recipient outcomes, retries, opt-outs, and scheduling still need work.
+**SMS sends through the real Twilio integration** (credentials in backend `.env`; mock mode only applies when `MOCK_SMS=true`). The inbound webhook at `POST /api/messages/webhook` validates Twilio request signatures and stores inbound texts. Campaign consent, per-recipient outcomes, retries, marketing opt-outs, and scheduling still need work.
 
 ### CRM authentication
 
@@ -509,7 +509,7 @@ Staff document deletion was discussed but **not implemented**. There is no verif
 
 ## 7. CRM route-security work and open issues
 
-Contact CRUD, individual emails, templates and message staff routes were changed locally to use CRM authentication and a server-derived legacy DPS scope, `user123`. Frontend API calls for those routes were updated to send the CRM staff JWT. The message controller no longer relies on a browser-supplied `userId` in the supplied replacement. SMS remains mock-only; the inbound Twilio webhook is not configured with provider signature verification.
+Contact CRUD, individual emails, templates and message staff routes were changed locally to use CRM authentication and a server-derived legacy DPS scope, `user123`. Frontend API calls for those routes were updated to send the CRM staff JWT. The message controller no longer relies on a browser-supplied `userId` in the supplied replacement. SMS sends via the configured Twilio account (mock mode is opt-in via `MOCK_SMS=true`), and the inbound Twilio webhook is configured with provider signature verification.
 
 Campaign work needs reconciliation before deployment:
 
