@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { sendSms } from "../services/twilioService.js";
 import { maybeSendSmsAutoReply } from "../services/autoReply.js";
 import { logAudit } from "../services/auditLog.js";
+import { renderPlaceholders } from "../services/placeholders.js";
 import Message from "../models/Message.js";
 import Contact from "../models/Contact.js";
 import Template from "../models/Template.js";
@@ -9,27 +10,8 @@ import Media from "../models/Media.js";
 
 const DPS_SCOPE = "user123";
 
-const COMPANY_INFO = {
-  companyName: "DPS Professional Tax Services",
-  companyPhone: "(973) 327-2340",
-  companyEmail: "info@DPStaxpro.com",
-  companyAddress: "1811 Springfield Ave, Maplewood, NJ",
-  companyWebsite: "https://www.dpstaxpro.com",
-};
-
 function validId(value) {
   return mongoose.isValidObjectId(value);
-}
-
-function renderPlaceholders(text, contact) {
-  let result = String(text ?? "")
-    .replace(/{{firstName}}/g, contact?.firstName || "")
-    .replace(/{{lastName}}/g, contact?.lastName || "")
-    .replace(/{{fullName}}/g, `${contact?.firstName || ""} ${contact?.lastName || ""}`.trim());
-  for (const [key, val] of Object.entries(COMPANY_INFO)) {
-    result = result.replace(new RegExp(`{{${key}}}`, "g"), val);
-  }
-  return result;
 }
 
 export async function sendMessage(req, res) {

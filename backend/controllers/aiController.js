@@ -367,7 +367,24 @@ Do not include any explanation or markdown. Just the JSON.`;
     if (parsed && typeof parsed === "object") {
       return res.json({ subject: parsed.subject, body: parsed.body });
     }
-    return res.json({ subject: "DPS Update", body: text });
+    // The model sometimes returns truncated JSON that parseLlmJson can't
+    // recover — pull the fields out with a regex before falling back, so raw
+    // JSON never lands in a message body.
+    const raw = String(text || "");
+    const bodyMatch = raw.match(/"body"\s*:\s*"((?:[^"\\]|\\.)*)/);
+    const subjectMatch = raw.match(/"subject"\s*:\s*"((?:[^"\\]|\\.)*)/);
+    const unescapeJson = (s) =>
+      String(s || "")
+        .replace(/\\"/g, '"')
+        .replace(/\\n/g, "\n")
+        .replace(/\\t/g, "\t");
+    if (bodyMatch) {
+      return res.json({
+        subject: unescapeJson(subjectMatch?.[1]) || "DPS Update",
+        body: unescapeJson(bodyMatch[1]),
+      });
+    }
+    return res.json({ subject: "DPS Update", body: raw });
   } catch (error) {
     console.error("Campaign copy generation failed:", error);
     return res.status(500).json({ error: "Could not generate campaign copy. " + error.message });

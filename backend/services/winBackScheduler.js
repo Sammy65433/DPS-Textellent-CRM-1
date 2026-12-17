@@ -7,6 +7,7 @@ import { sendSms, withTextOnlyNotice } from "./twilioService.js";
 import { findInactiveContacts } from "./visitStats.js";
 import { logAudit } from "./auditLog.js";
 import { groqGenerate } from "../controllers/aiController.js";
+import { renderPlaceholders } from "./placeholders.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
@@ -49,20 +50,7 @@ function winBackSendHour(config) {
   return 9;
 }
 
-function personalize(text, contact) {
-  const firstName = contact.firstName || "";
-  const lastName = contact.lastName || "";
-  const fullName = `${firstName} ${lastName}`.trim() || "there";
-  return String(text)
-    .replace(/{{firstName}}/g, firstName)
-    .replace(/{{lastName}}/g, lastName)
-    .replace(/{{fullName}}/g, fullName)
-    .replace(/{{companyName}}/g, "DPS Professional Tax Services")
-    .replace(/{{companyPhone}}/g, "(973) 327-2340")
-    .replace(/{{companyWebsite}}/g, "https://www.dpstaxpro.com")
-    .replace(/{{companyEmail}}/g, "info@DPStaxpro.com")
-    .replace(/{{companyAddress}}/g, "1811 Springfield Ave, Maplewood, NJ");
-}
+const personalize = renderPlaceholders;
 
 // Ask the LLM to write a unique win-back message for one client. Returns null
 // on any failure so callers fall back to the template text.

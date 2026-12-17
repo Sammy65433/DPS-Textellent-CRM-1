@@ -35,6 +35,7 @@ import {
 } from "./middleware/authMiddleware.js";
 import contactLinkRoutes from "./routes/contactLinkRoutes.js";
 import staffDocumentRoutes from "./routes/staffDocumentRoutes.js";
+import sharedDocumentRoutes from "./routes/sharedDocuments.js";
 import { securityHeaders } from "./middleware/securityHeaders.js";
 import { dpsFetch } from "./services/dpsFetch.js";
 
@@ -138,6 +139,8 @@ app.use("/api/media", mediaRoutes);
 app.use("/api/drip-campaigns", dripRoutes);
 app.use("/api/auto-responders", autoResponderRoutes);
 app.use("/api/staff", staffDocumentRoutes);
+// Public client document downloads — the share token is the credential.
+app.use("/api/shared-documents", sharedDocumentRoutes);
 
 // Block time proxy (staff only)
 app.post(

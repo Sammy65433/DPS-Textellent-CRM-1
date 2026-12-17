@@ -289,6 +289,9 @@ function App() {
                 onSendMessage={(event) =>
                   handleSendMessage(event, messageForm)
                 }
+                onSendSmsMessage={(contactId, body) =>
+                  handleSendMessage({ preventDefault() {} }, { contactId, body })
+                }
                 onSendEmail={(event) =>
                   handleSendEmail(event, emailForm)
                 }

@@ -1,8 +1,14 @@
 import { Router } from "express";
+import crypto from "node:crypto";
 import mongoose from "mongoose";
+import { Resend } from "resend";
 import { requireAuth, requireStaff } from "../middleware/authMiddleware.js";
 import Contact from "../models/Contact.js";
 import DocumentAccessLog from "../models/DocumentAccessLog.js";
+import DocumentShare from "../models/DocumentShare.js";
+import EmailMessage from "../models/EmailMessage.js";
+import Media from "../models/Media.js";
+import { logAudit } from "../services/auditLog.js";
 
 const router = Router();
 const CONTACT_SCOPE = "user123";
@@ -326,5 +332,152 @@ router.get(
     }
   }
 );
+
+/* Staff sends a Media Library file to a client by email only: either with the
+ * file attached ("email") or as a secure expiring download link ("link" — the
+ * portal-style option). The raw share token is only ever placed in the
+ * outbound email; MongoDB stores its SHA-256 hash. */
+router.post("/contacts/:contactId/send-document", async (req, res) => {
+  const { contactId } = req.params;
+  const { mediaId, channel, note } = req.body ?? {};
+
+  if (!mongoose.isValidObjectId(contactId)) {
+    return res.status(400).json({ message: "Invalid contact ID." });
+  }
+
+  if (!["email", "link"].includes(channel)) {
+    return res.status(400).json({ message: "Choose email attachment or portal link." });
+  }
+
+  if (!mongoose.isValidObjectId(mediaId)) {
+    return res.status(400).json({ message: "Choose a document to send." });
+  }
+
+  try {
+    const contact = await Contact.findOne({
+      _id: contactId,
+      userId: CONTACT_SCOPE,
+    });
+
+    if (!contact) {
+      return res.status(404).json({ message: "Contact not found." });
+    }
+
+    const media = await Media.findOne({
+      _id: mediaId,
+      userId: CONTACT_SCOPE,
+    });
+
+    if (!media) {
+      return res.status(404).json({ message: "Document not found in the media library." });
+    }
+
+    const recipientEmail = String(contact.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
+      return res.status(400).json({ message: "Contact has no valid email address." });
+    }
+    if (!process.env.RESEND_API_KEY) {
+      return res.status(503).json({ message: "Email service is not configured." });
+    }
+
+    const cleanNote = String(note || "").trim().slice(0, 500);
+    const firstName = String(contact.firstName || "").trim() || "there";
+    const results = { shareUrl: null };
+    let shareUrl = null;
+
+    if (channel === "link") {
+      const token = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+
+      await DocumentShare.create({
+        tokenHash,
+        contactId: contact._id,
+        mediaId: media._id,
+        recipientEmail,
+        channel,
+        note: cleanNote,
+        createdBy: req.user._id,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      });
+
+      const baseUrl = (
+        process.env.PUBLIC_API_URL ||
+        `${req.protocol}://${req.get("host")}`
+      ).replace(/\/$/, "");
+      shareUrl = `${baseUrl}/api/shared-documents/${token}`;
+      results.shareUrl = shareUrl;
+    }
+
+    const subject = `Document from DPS Professional Tax Services: ${media.filename}`;
+    const text = [
+      `Hi ${firstName},`,
+      "",
+      cleanNote ||
+        (channel === "link"
+          ? `DPS Professional Tax Services sent you "${media.filename}".`
+          : `Please find attached "${media.filename}" from DPS Professional Tax Services.`),
+      ...(channel === "link"
+        ? ["", `Download it here (link expires in 7 days): ${shareUrl}`]
+        : []),
+      "",
+      "If you have any questions, just reply to this email.",
+      "",
+      "— DPS Professional Tax Services",
+    ].join("\n");
+
+    const resend = new Resend(process.env.RESEND_API_KEY);
+    const sent = await resend.emails.send({
+      from: "DPS CRM <appointments@dpstaxpro.com>",
+      to: recipientEmail,
+      subject,
+      text,
+      attachments:
+        channel === "email"
+          ? [
+              {
+                filename: media.filename,
+                content: media.data.toString("base64"),
+                contentType: media.mimeType || undefined,
+              },
+            ]
+          : undefined,
+    });
+
+    if (sent.error) {
+      console.error("Resend document email failed:", sent.error);
+      return res.status(502).json({ message: "Could not send the email." });
+    }
+
+    await EmailMessage.create({
+      userId: CONTACT_SCOPE,
+      contactId: contact._id,
+      toEmail: recipientEmail,
+      subject,
+      body: text,
+      status: "sent",
+      resendId: sent.data?.id || null,
+    });
+
+    logAudit({
+      staffUserId: req.user?._id,
+      staffEmail: req.user?.email,
+      action: "document.send",
+      targetType: "contact",
+      targetId: contactId,
+      details: `"${media.filename}" via ${channel === "link" ? "portal link" : "email attachment"}`,
+    });
+
+    return res.json({
+      message:
+        channel === "link"
+          ? "Document link emailed to the client."
+          : "Document emailed to the client with the file attached.",
+      ...results,
+    });
+  } catch (error) {
+    console.error("Send document failed:", error);
+    return res.status(500).json({ message: "Could not send the document." });
+  }
+});
 
 export default router;

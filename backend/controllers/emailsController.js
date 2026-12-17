@@ -4,6 +4,7 @@ import Contact from "../models/Contact.js";
 import Template from "../models/Template.js";
 import EmailMessage from "../models/EmailMessage.js";
 import { logAudit } from "../services/auditLog.js";
+import { renderPlaceholders } from "../services/placeholders.js";
 
 const DPS_SCOPE = "user123";
 
@@ -13,24 +14,7 @@ const cleanEmail = (value) =>
 const validEmail = (value) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-const COMPANY_INFO = {
-  companyName: "DPS Professional Tax Services",
-  companyPhone: "(973) 327-2340",
-  companyEmail: "info@DPStaxpro.com",
-  companyAddress: "1811 Springfield Ave, Maplewood, NJ",
-  companyWebsite: "https://www.dpstaxpro.com",
-};
-
-function renderTemplate(body, contact) {
-  let result = body
-    .replace(/{{firstName}}/g, contact?.firstName || "")
-    .replace(/{{lastName}}/g, contact?.lastName || "")
-    .replace(/{{fullName}}/g, `${contact?.firstName || ""} ${contact?.lastName || ""}`.trim());
-  for (const [key, val] of Object.entries(COMPANY_INFO)) {
-    result = result.replace(new RegExp(`{{${key}}}`, "g"), val);
-  }
-  return result;
-}
+const renderTemplate = renderPlaceholders;
 
 // A client can have duplicate CRM contacts or older emails with no contactId.
 // Keep history and deletion scoped to this staff-only DPS scope, but match the

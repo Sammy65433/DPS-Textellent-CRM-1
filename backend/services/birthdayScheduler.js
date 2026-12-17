@@ -4,6 +4,7 @@ import Message from "../models/Message.js";
 import { Resend } from "resend";
 import { sendSms, withTextOnlyNotice } from "./twilioService.js";
 import { logAudit } from "./auditLog.js";
+import { renderPlaceholders } from "./placeholders.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
@@ -44,15 +45,7 @@ function birthdaySendHour(config) {
 }
 
 export function personalizeBirthday(text, contact) {
-  const firstName = contact.firstName || "";
-  const lastName = contact.lastName || "";
-  const fullName = `${firstName} ${lastName}`.trim() || contact.name || "friend";
-  return String(text)
-    .replace(/{{firstName}}/g, firstName)
-    .replace(/{{lastName}}/g, lastName)
-    .replace(/{{fullName}}/g, fullName)
-    .replace(/{{companyName}}/g, "DPS Professional Tax Services")
-    .replace(/{{companyPhone}}/g, "(973) 327-2340");
+  return renderPlaceholders(text, contact);
 }
 
 export async function runBirthdayTick() {

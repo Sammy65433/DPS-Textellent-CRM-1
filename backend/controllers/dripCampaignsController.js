@@ -5,6 +5,7 @@ import Contact from "../models/Contact.js";
 import Template from "../models/Template.js";
 import { Resend } from "resend";
 import { logAudit } from "../services/auditLog.js";
+import { renderPlaceholders } from "../services/placeholders.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
@@ -150,10 +151,8 @@ export async function processDripEnrollments() {
         }
       }
       // personalize
-      const firstName = contact.firstName || "";
-      const lastName = contact.lastName || "";
-      body = body.replace(/{{firstName}}/g, firstName).replace(/{{lastName}}/g, lastName).replace(/{{fullName}}/g, `${firstName} ${lastName}`.trim());
-      subject = subject.replace(/{{firstName}}/g, firstName).replace(/{{lastName}}/g, lastName);
+      body = renderPlaceholders(body, contact);
+      subject = renderPlaceholders(subject, contact);
 
       if (contact.email && process.env.RESEND_API_KEY) {
         try {

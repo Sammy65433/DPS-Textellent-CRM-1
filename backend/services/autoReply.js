@@ -1,6 +1,7 @@
 import AutoResponder from "../models/AutoResponder.js";
 import Message from "../models/Message.js";
 import { sendSms, withTextOnlyNotice } from "./twilioService.js";
+import { renderPlaceholders } from "./placeholders.js";
 
 const DPS_SCOPE = "user123";
 const TZ = "America/New_York";
@@ -81,17 +82,7 @@ function isAfterHoursActive(config, now) {
   return inWindow;
 }
 
-function personalize(text, contact) {
-  const firstName = contact?.firstName || "";
-  const lastName = contact?.lastName || "";
-  const fullName = `${firstName} ${lastName}`.trim() || "there";
-  return String(text)
-    .replace(/{{firstName}}/g, firstName)
-    .replace(/{{lastName}}/g, lastName)
-    .replace(/{{fullName}}/g, fullName)
-    .replace(/{{companyName}}/g, "DPS Professional Tax Services")
-    .replace(/{{companyPhone}}/g, "(973) 327-2340");
-}
+const personalize = renderPlaceholders;
 
 // Returns the applicable responder config, or null. Out-of-office wins over
 // after-hours when both windows overlap.

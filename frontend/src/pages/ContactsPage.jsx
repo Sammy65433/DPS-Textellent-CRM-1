@@ -29,6 +29,7 @@ function ContactsPage({
     editingContact,
     onSelectContact,
     onSendMessage,
+    onSendSmsMessage,
     onCreateContact,
     onEditContact,
     onSaveSummaryToNotes,
@@ -282,7 +283,14 @@ function ContactsPage({
         const sent = [];
         try {
             if (wantsSms) {
-                await apiSendMessage({ contactId: selectedContact._id, body: body.trim() });
+                // Route through the same handler as the Messages composer so
+                // quick sends refresh conversations, notes, and alerts the
+                // same way.
+                if (onSendSmsMessage) {
+                    await onSendSmsMessage(selectedContact._id, body.trim());
+                } else {
+                    await apiSendMessage({ contactId: selectedContact._id, body: body.trim() });
+                }
                 sent.push("text");
             }
             if (wantsEmail) {

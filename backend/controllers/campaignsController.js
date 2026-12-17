@@ -6,22 +6,13 @@ import Message from "../models/Message.js";
 import { Resend } from "resend";
 import { sendSms } from "../services/twilioService.js";
 import { logAudit } from "../services/auditLog.js";
+import { renderPlaceholders } from "../services/placeholders.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150; // gentle pacing between outbound messages
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function personalize(text, contact) {
-  return String(text ?? "")
-    .replace(/{{firstName}}/g, contact.firstName || "")
-    .replace(/{{lastName}}/g, contact.lastName || "")
-    .replace(/{{fullName}}/g, `${contact.firstName || ""} ${contact.lastName || ""}`.trim())
-    .replace(/{{companyName}}/g, "DPS Professional Tax Services")
-    .replace(/{{companyPhone}}/g, "(973) 327-2340")
-    .replace(/{{companyEmail}}/g, "info@DPStaxpro.com")
-    .replace(/{{companyAddress}}/g, "1811 Springfield Ave, Maplewood, NJ")
-    .replace(/{{companyWebsite}}/g, "https://www.dpstaxpro.com");
-}
+const personalize = renderPlaceholders;
 
 // Sends a campaign's email and/or SMS to all recipients.
 // Returns counts; per-recipient failures are logged and counted, not thrown.

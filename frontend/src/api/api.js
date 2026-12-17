@@ -214,6 +214,19 @@ export async function linkClientAccount(contactId) {
   );
 }
 
+export async function sendDocumentToContact(contactId, payload) {
+  return apiResponse(
+    await fetch(
+      `${API}/api/staff/contacts/${encodeURIComponent(contactId)}/send-document`,
+      {
+        method: "POST",
+        headers: staffHeaders(true),
+        body: JSON.stringify(payload),
+      }
+    )
+  );
+}
+
 export async function fetchMessages() {
   return apiResponse(
     await fetch(`${API}/api/messages`, { headers: staffHeaders(), cache: "no-store" })

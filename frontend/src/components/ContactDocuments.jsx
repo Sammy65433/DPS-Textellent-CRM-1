@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
-import { Alert, Badge, Button, Card, Spinner } from "react-bootstrap";
-import { fetchContactDocuments, linkClientAccount } from "../api/api";
+import { Alert, Badge, Button, Card, Form, Spinner } from "react-bootstrap";
+import {
+  fetchContactDocuments,
+  fetchMedia,
+  linkClientAccount,
+  sendDocumentToContact,
+} from "../api/api";
 
 const CRM_API = (import.meta.env.VITE_API_URL || "http://localhost:5002")
   .replace(/\/$/, "");
@@ -21,6 +26,16 @@ function ContactDocuments({ contactId }) {
   const [accountLinked, setAccountLinked] = useState(false);
   const [linking, setLinking] = useState(false);
   const [linkMessage, setLinkMessage] = useState("");
+  const [mediaItems, setMediaItems] = useState([]);
+  const [sendDoc, setSendDoc] = useState({
+    mediaId: "",
+    channel: "email",
+    note: "",
+    sending: false,
+    message: "",
+    shareUrl: "",
+    error: "",
+  });
 
   async function handleLinkClient() {
     if (!contactId || linking) return;
@@ -57,6 +72,16 @@ function ContactDocuments({ contactId }) {
     }
 
     setLoading(true);
+
+    fetchMedia()
+      .then((data) =>
+        setMediaItems(
+          (Array.isArray(data) ? data : []).filter(
+            (m) => m && m._id && m.filename
+          )
+        )
+      )
+      .catch(() => setMediaItems([]));
 
     fetchContactDocuments(contactId)
       .then((result) => {
@@ -120,6 +145,33 @@ function ContactDocuments({ contactId }) {
     setError(requestError.message || "Could not download document.");
   } finally {
     setDownloadingId(null);
+  }
+}
+
+async function handleSendDocument() {
+  if (!contactId || !sendDoc.mediaId || sendDoc.sending) return;
+
+  setSendDoc((d) => ({ ...d, sending: true, error: "", message: "", shareUrl: "" }));
+
+  try {
+    const result = await sendDocumentToContact(contactId, {
+      mediaId: sendDoc.mediaId,
+      channel: sendDoc.channel,
+      note: sendDoc.note,
+    });
+
+    setSendDoc((d) => ({
+      ...d,
+      sending: false,
+      message: result?.message || "Document sent.",
+      shareUrl: result?.shareUrl || "",
+    }));
+  } catch (requestError) {
+    setSendDoc((d) => ({
+      ...d,
+      sending: false,
+      error: requestError.message || "Could not send the document.",
+    }));
   }
 }
 
@@ -220,6 +272,95 @@ function ContactDocuments({ contactId }) {
               </ul>
             )}
           </>
+        )}
+
+        {contactId && mediaItems.length > 0 && (
+          <div className="border-top pt-3 mt-3">
+            <h2 className="h6 mb-1">Send a document to this client</h2>
+            <p className="text-muted small mb-2">
+              Documents are sent by email: attach the file directly, or email a
+              secure portal-style download link that expires in 7 days.
+            </p>
+
+            <Form.Group className="mb-2">
+              <Form.Label className="small fw-semibold">Document</Form.Label>
+              <Form.Select
+                size="sm"
+                value={sendDoc.mediaId}
+                onChange={(e) =>
+                  setSendDoc((d) => ({ ...d, mediaId: e.target.value }))
+                }
+              >
+                <option value="">Choose a file from the media library…</option>
+                {mediaItems.map((m) => (
+                  <option key={m._id} value={m._id}>
+                    {m.filename}
+                  </option>
+                ))}
+              </Form.Select>
+            </Form.Group>
+
+            <Form.Group className="mb-2">
+              <Form.Label className="small fw-semibold">Send via</Form.Label>
+              <Form.Select
+                size="sm"
+                value={sendDoc.channel}
+                onChange={(e) =>
+                  setSendDoc((d) => ({ ...d, channel: e.target.value }))
+                }
+              >
+                <option value="email">Email (file attached)</option>
+                <option value="link">Portal link (secure download link by email)</option>
+              </Form.Select>
+            </Form.Group>
+
+            <Form.Group className="mb-2">
+              <Form.Label className="small fw-semibold">
+                Note to client (optional)
+              </Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                size="sm"
+                maxLength={500}
+                value={sendDoc.note}
+                onChange={(e) =>
+                  setSendDoc((d) => ({ ...d, note: e.target.value }))
+                }
+                placeholder="e.g. Your signed engagement letter is attached."
+              />
+            </Form.Group>
+
+            {sendDoc.error && (
+              <Alert variant="danger" className="py-1 px-2 small mb-2">
+                {sendDoc.error}
+              </Alert>
+            )}
+            {sendDoc.message && (
+              <Alert variant="success" className="py-1 px-2 small mb-2">
+                {sendDoc.message}
+                {sendDoc.shareUrl && (
+                  <div className="mt-1">
+                    <Form.Control
+                      readOnly
+                      size="sm"
+                      value={sendDoc.shareUrl}
+                      onFocus={(e) => e.target.select()}
+                    />
+                  </div>
+                )}
+              </Alert>
+            )}
+
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={!sendDoc.mediaId || sendDoc.sending}
+              onClick={handleSendDocument}
+            >
+              {sendDoc.sending ? "Sending..." : "Send document"}
+            </Button>
+          </div>
         )}
       </Card.Body>
     </Card>
