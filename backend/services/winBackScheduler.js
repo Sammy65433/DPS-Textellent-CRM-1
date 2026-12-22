@@ -13,6 +13,7 @@ import {
   emailMarketingEligible,
   smsMarketingEligible,
 } from "./marketingCompliance.js";
+import { marketingEmailFooter } from "./emailCompliance.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
@@ -153,12 +154,14 @@ export async function runWinBackTick() {
         : DEFAULT_WIN_BACK_EMAIL(name));
       const subject = `We miss you at DPS Professional Tax Services`;
 
+      const footer = marketingEmailFooter(contact);
       try {
         const result = await resend.emails.send({
           from: "DPS CRM <appointments@dpstaxpro.com>",
           to: contact.email,
           subject,
-          text: body,
+          text: `${body}${footer.text}`,
+          ...(Object.keys(footer.headers).length ? { headers: footer.headers } : {}),
         });
         if (result.error) throw new Error(result.error.message || "send failed");
         await EmailMessage.create({

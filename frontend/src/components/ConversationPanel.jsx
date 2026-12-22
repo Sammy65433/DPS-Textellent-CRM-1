@@ -149,7 +149,7 @@ function ConversationPanel({
                                         <span>
                                             {msg.direction} •{" "}
                                             {new Date(msg.createdAt).toLocaleString()}
-                                            {msg.direction === "outbound" && msg.status && (
+                                            {(msg.direction === "outbound" || msg.isCall) && msg.status && (
                                                 <span className="ms-2">
                                                     • {msg.status}
                                                     {msg.deliveredAt
@@ -161,14 +161,16 @@ function ConversationPanel({
                                                 </span>
                                             )}
                                         </span>
-                                        <Button
-                                            size="sm"
-                                            variant="link"
-                                            className="message-delete-btn"
-                                            onClick={() => onDeleteMessage(msg._id)}
-                                        >
-                                            <FaTrash />
-                                        </Button>
+                                        {!msg.isCall && (
+                                            <Button
+                                                size="sm"
+                                                variant="link"
+                                                className="message-delete-btn"
+                                                onClick={() => onDeleteMessage(msg._id)}
+                                            >
+                                                <FaTrash />
+                                            </Button>
+                                        )}
                                     </div>
                                 </div>
                             </div>

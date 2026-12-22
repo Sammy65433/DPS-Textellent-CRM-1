@@ -304,6 +304,7 @@ function App() {
                 onCancelEditContact={handleCancelEditContact}
                 onDeleteMessage={handleDeleteMessage}
                 onDeleteConversation={handleDeleteConversation}
+                onRefreshData={loadData}
               />
             </ProtectedRoute>
           }

@@ -10,6 +10,7 @@ import {
   emailMarketingEligible,
   smsMarketingEligible,
 } from "./marketingCompliance.js";
+import { marketingEmailFooter } from "./emailCompliance.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
@@ -117,12 +118,14 @@ export async function runBirthdayTick() {
         ? personalizeBirthday(customEmail, contact)
         : DEFAULT_BIRTHDAY_BODY(name);
 
+      const footer = marketingEmailFooter(contact);
       try {
         await resend.emails.send({
           from: "DPS CRM <appointments@dpstaxpro.com>",
           to: contact.email,
           subject: `Happy Birthday, ${name}! 🎂`,
-          text: body,
+          text: `${body}${footer.text}`,
+          ...(Object.keys(footer.headers).length ? { headers: footer.headers } : {}),
         });
         delivered = true;
         console.log("Birthday email sent to", contact.email);

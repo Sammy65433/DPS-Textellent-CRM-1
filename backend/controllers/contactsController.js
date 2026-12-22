@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Contact from "../models/Contact.js";
 import { dpsFetch } from "../services/dpsFetch.js";
 import { fetchAllAppointments, computeVisitStats } from "../services/visitStats.js";
+import { logAudit } from "../services/auditLog.js";
 import {
   appointmentEmailConsent,
   appointmentSmsConsent,
@@ -228,6 +229,76 @@ export async function updateContact(req, res) {
   } catch (error) {
     console.error("Update contact error:", error);
     return res.status(500).json({ error: "Failed to update contact." });
+  }
+}
+
+// Bulk consent backfill: staff attest that selected contacts consented (or
+// revoke consent). Opted-out contacts are never re-consented by this endpoint
+// — an opt-out always wins over a staff attestation.
+export async function bulkConsent(req, res) {
+  const contactIds = Array.isArray(req.body?.contactIds) ? req.body.contactIds : [];
+  const channel = ["sms", "email", "both"].includes(req.body?.channel)
+    ? req.body.channel
+    : null;
+  const granted = req.body?.granted === true;
+  const source = String(req.body?.source ?? "staff_attestation").trim().slice(0, 100) || "staff_attestation";
+
+  if (!channel) {
+    return res.status(400).json({ error: "Choose sms, email, or both." });
+  }
+  if (!contactIds.length || contactIds.length > 500 || contactIds.some((id) => !mongoose.isValidObjectId(id))) {
+    return res.status(400).json({ error: "Choose between 1 and 500 valid contacts." });
+  }
+
+  const ids = [...new Set(contactIds.map(String))];
+  const now = new Date();
+  const notOptedOut = (field) => ({
+    $or: [{ [field]: null }, { [field]: { $exists: false } }],
+  });
+
+  try {
+    const set = {};
+    const optedOutGuard = { $and: [] };
+
+    if (channel === "sms" || channel === "both") {
+      set.smsMarketingConsent = granted;
+      if (granted) {
+        set.smsConsentSource = source;
+        set.smsConsentAt = now;
+      }
+      optedOutGuard.$and.push(notOptedOut("smsOptedOutAt"));
+    }
+    if (channel === "email" || channel === "both") {
+      set.emailMarketingConsent = granted;
+      if (granted) {
+        set.emailConsentSource = source;
+        set.emailConsentAt = now;
+      }
+      optedOutGuard.$and.push(notOptedOut("emailOptedOutAt"));
+    }
+
+    const filter = {
+      _id: { $in: ids },
+      userId: DPS_CONTACT_SCOPE,
+      ...(granted && optedOutGuard.$and.length ? optedOutGuard : {}),
+    };
+
+    const result = await Contact.updateMany(filter, { $set: set });
+    const updated = result.modifiedCount ?? result.nModified ?? 0;
+    const skipped = ids.length - updated;
+
+    logAudit({
+      staffUserId: req.user?._id,
+      staffEmail: req.user?.email,
+      action: "contacts.consent.bulk",
+      targetType: "contacts",
+      details: `${granted ? "grant" : "revoke"} ${channel} consent for ${updated} contact(s)${skipped ? ` (${skipped} skipped — opted out or unchanged)` : ""}; source=${source}`,
+    });
+
+    return res.json({ updated, skipped, channel, granted });
+  } catch (error) {
+    console.error("Bulk consent update failed:", error);
+    return res.status(500).json({ error: "Failed to update consent." });
   }
 }
 

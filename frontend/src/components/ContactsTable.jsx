@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card, Form, Button } from "react-bootstrap";
 import { FaSearch, FaTimes, FaChevronDown, FaChevronUp } from "react-icons/fa";
+import { bulkUpdateContactConsent } from "../api/api";
 
 function contactStatus(contact) {
     const created = contact.createdAt ? new Date(contact.createdAt) : null;
@@ -28,8 +29,63 @@ function ContactsTable({
     onDeleteContact,
     searchTerm,
     setSearchTerm,
+    onRefresh,
 }) {
     const [open, setOpen] = useState(true);
+    const [selectedIds, setSelectedIds] = useState(() => new Set());
+    const [consentBusy, setConsentBusy] = useState(false);
+
+    const allSelected = contacts.length > 0 && contacts.every((c) => selectedIds.has(String(c._id)));
+
+    function toggleAll() {
+        setSelectedIds((prev) => {
+            if (contacts.length > 0 && contacts.every((c) => prev.has(String(c._id)))) {
+                return new Set();
+            }
+            return new Set(contacts.map((c) => String(c._id)));
+        });
+    }
+
+    function toggleOne(id) {
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            const key = String(id);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+        });
+    }
+
+    async function applyConsent(channel, granted) {
+        const count = selectedIds.size;
+        if (!count || consentBusy) return;
+        const channelLabel = channel === "both" ? "SMS and email" : channel.toUpperCase();
+        const action = granted ? "record consent for" : "revoke consent for";
+        const confirmed = window.confirm(
+            `Attest that you have verified consent and ${action} ${channelLabel} marketing messages for ${count} selected contact(s)?\n\nContacts who opted out (STOP / unsubscribe) will be skipped automatically.`
+        );
+        if (!confirmed) return;
+
+        setConsentBusy(true);
+        try {
+            const result = await bulkUpdateContactConsent({
+                contactIds: [...selectedIds],
+                channel,
+                granted,
+                source: "staff_attestation",
+            });
+            alert(
+                `${granted ? "Consent recorded" : "Consent revoked"} for ${result.updated} contact(s)` +
+                    (result.skipped ? ` (${result.skipped} skipped — opted out or unchanged).` : ".")
+            );
+            setSelectedIds(new Set());
+            onRefresh?.();
+        } catch (error) {
+            alert(error.message || "Could not update consent.");
+        } finally {
+            setConsentBusy(false);
+        }
+    }
     return (
         <Card className="crm-card border-0">
             <Card.Body className="p-0">
@@ -61,13 +117,42 @@ function ContactsTable({
                     </span>
                 </div>
 
+                {selectedIds.size > 0 && (
+                    <div className="d-flex align-items-center gap-2 flex-wrap px-3 py-2"
+                        style={{ borderBottom: "1px solid var(--border-light)", background: "var(--bg-soft, #f8fafc)" }}>
+                        <strong className="small">{selectedIds.size} selected</strong>
+                        <Button size="sm" variant="outline-success" disabled={consentBusy} onClick={() => applyConsent("sms", true)}>
+                            SMS opt-in
+                        </Button>
+                        <Button size="sm" variant="outline-success" disabled={consentBusy} onClick={() => applyConsent("email", true)}>
+                            Email opt-in
+                        </Button>
+                        <Button size="sm" variant="outline-success" disabled={consentBusy} onClick={() => applyConsent("both", true)}>
+                            Opt-in both
+                        </Button>
+                        <Button size="sm" variant="outline-warning" disabled={consentBusy} onClick={() => applyConsent("both", false)}>
+                            Revoke consent
+                        </Button>
+                        <Button size="sm" variant="link" onClick={() => setSelectedIds(new Set())}>
+                            Clear
+                        </Button>
+                    </div>
+                )}
+
                 {open && (
                 <div className="jat-table-wrap" style={{ border: 0, borderRadius: 0 }}>
                     <div style={{ overflowX: "auto" }}>
                         <table className="jat-table">
                             <thead>
                                 <tr>
-                                    <th style={{ width: 32 }}></th>
+                                    <th style={{ width: 32 }}>
+                                        <Form.Check
+                                            type="checkbox"
+                                            checked={allSelected}
+                                            onChange={toggleAll}
+                                            aria-label="Select all contacts"
+                                        />
+                                    </th>
                                     <th>Contact</th>
                                     <th>Phone</th>
                                     <th>Tags</th>
@@ -94,7 +179,12 @@ function ContactsTable({
                                                 onClick={() => onSelectContact(contact)}
                                             >
                                                 <td onClick={(e) => e.stopPropagation()}>
-                                                    <Form.Check type="checkbox" />
+                                                    <Form.Check
+                                                        type="checkbox"
+                                                        checked={selectedIds.has(String(contact._id))}
+                                                        onChange={() => toggleOne(contact._id)}
+                                                        aria-label={`Select ${name || "contact"}`}
+                                                    />
                                                 </td>
                                                 <td>
                                                     <div className="jat-cell-main">

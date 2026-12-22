@@ -78,8 +78,13 @@ function CampaignList({
                                                     <strong>{campaign.contactIds?.length || 0}</strong>
                                                     {campaign.sendStats && (
                                                         <span className="jat-sub">
-                                                            sent {campaign.sendStats.sms?.sent || 0} • delivered {campaign.sendStats.sms?.delivered || 0} • failed {campaign.sendStats.sms?.failed || 0} • skipped {campaign.sendStats.sms?.skipped || 0}
-                                                            {campaign.sendStats.sms?.retries ? ` • retries ${campaign.sendStats.sms.retries}` : ""}
+                                                            {campaign.sendStats.sms && type !== "email" && (
+                                                                <>SMS: sent {campaign.sendStats.sms.sent || 0} • delivered {campaign.sendStats.sms.delivered || 0} • failed {campaign.sendStats.sms.failed || 0} • skipped {campaign.sendStats.sms.skipped || 0}{campaign.sendStats.sms.retries ? ` • retries ${campaign.sendStats.sms.retries}` : ""}</>
+                                                            )}
+                                                            {campaign.sendStats.sms && campaign.sendStats.email && type === "both" && <br />}
+                                                            {campaign.sendStats.email && type !== "sms" && (
+                                                                <>Email: sent {campaign.sendStats.email.sent || 0} • failed {campaign.sendStats.email.failed || 0} • skipped {campaign.sendStats.email.skipped || 0}</>
+                                                            )}
                                                         </span>
                                                     )}
                                                 </div>

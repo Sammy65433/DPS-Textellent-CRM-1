@@ -9,8 +9,10 @@ import {
   isSmsSuppressed,
 } from "../services/smsSuppression.js";
 import { handleTwilioStatusCallback } from "../services/twilioDelivery.js";
+import { getPublicBaseUrl } from "../services/twilioService.js";
 import { sendTrackedSms } from "../services/trackedSms.js";
 import Message from "../models/Message.js";
+import CallLog from "../models/CallLog.js";
 import Contact from "../models/Contact.js";
 import Template from "../models/Template.js";
 import Media from "../models/Media.js";
@@ -94,7 +96,7 @@ export async function sendMessage(req, res) {
     }
 
     const baseUrl = (
-      process.env.PUBLIC_API_URL ||
+      getPublicBaseUrl() ||
       `${req.protocol}://${req.get("host")}`
     ).replace(/\/$/, "");
     const mediaUrls = mediaDocs.map(
@@ -188,7 +190,31 @@ export async function getMessagesByContact(req, res) {
       .sort({ createdAt: 1 })
       .populate({ path: "mediaIds", select: "filename mimeType size createdAt" });
 
-    return res.json(messages);
+    // Surface voice calls in the same timeline as SMS. These are read-only
+    // pseudo-entries (isCall) — they are not Message documents and can't be
+    // deleted through the message endpoints.
+    const calls = await CallLog.find({
+      userId: DPS_SCOPE,
+      contactId: contact._id,
+    })
+      .sort({ createdAt: 1 })
+      .limit(200)
+      .lean();
+
+    const callEntries = calls.map((call) => ({
+      _id: `call-${call._id}`,
+      isCall: true,
+      direction: "inbound",
+      body: `Incoming call${call.durationSec ? ` — ${Math.floor(call.durationSec / 60)}m ${call.durationSec % 60}s` : ""}`,
+      status: call.status,
+      createdAt: call.createdAt,
+    }));
+
+    const feed = [...messages, ...callEntries].sort(
+      (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+    );
+
+    return res.json(feed);
   } catch (error) {
     console.error("Get contact messages failed:", error);
     return res.status(500).json({ error: "Failed to fetch messages." });

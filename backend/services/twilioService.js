@@ -24,10 +24,7 @@ export function withTextOnlyNotice(body) {
   return `${text}\n\n${TEXT_ONLY_NOTICE}`;
 }
 
-export function getSmsStatusCallbackUrl() {
-  const explicit = String(process.env.TWILIO_STATUS_CALLBACK_URL || "").trim();
-  if (explicit) return explicit.replace(/\/+$/, "");
-
+export function getPublicBaseUrl() {
   const base = String(
     process.env.PUBLIC_API_URL ||
       process.env.CRM_PUBLIC_URL ||
@@ -35,7 +32,15 @@ export function getSmsStatusCallbackUrl() {
       ""
   ).trim();
 
-  return base ? `${base.replace(/\/+$/, "")}/api/messages/status-callback` : null;
+  return base ? base.replace(/\/+$/, "") : null;
+}
+
+export function getSmsStatusCallbackUrl() {
+  const explicit = String(process.env.TWILIO_STATUS_CALLBACK_URL || "").trim();
+  if (explicit) return explicit.replace(/\/+$/, "");
+
+  const base = getPublicBaseUrl();
+  return base ? `${base}/api/messages/status-callback` : null;
 }
 
 function smsStatusCallbackParams() {

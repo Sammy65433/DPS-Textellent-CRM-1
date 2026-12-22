@@ -78,6 +78,16 @@ export async function importContacts(csv) {
   );
 }
 
+export async function bulkUpdateContactConsent(payload) {
+  return apiResponse(
+    await fetch(`${API}/api/contacts/consent`, {
+      method: "POST",
+      headers: staffHeaders(true),
+      body: JSON.stringify(payload),
+    })
+  );
+}
+
 export async function fetchSmsSuppressions() {
   return apiResponse(await fetch(`${API}/api/sms-suppressions`, { headers: staffHeaders() }));
 }
@@ -99,6 +109,19 @@ export async function deleteSmsSuppression(id) {
       headers: staffHeaders(),
     })
   );
+}
+
+export async function downloadSmsSuppressions() {
+  const token = localStorage.getItem("token");
+  if (!token) throw new Error("Staff login required.");
+  const response = await fetch(`${API}/api/sms-suppressions/export`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "Could not export suppressions.");
+  }
+  return response.blob();
 }
 
 export async function fetchContactLists() {

@@ -1,7 +1,8 @@
 import Campaign from "../models/Campaign.js";
 import Contact from "../models/Contact.js";
+import Media from "../models/Media.js";
 import Message from "../models/Message.js";
-import { sendSms } from "./twilioService.js";
+import { getPublicBaseUrl, sendSms } from "./twilioService.js";
 import { getSuppressedPhoneSet, isSmsSuppressed, recordSmsOptOut } from "./smsSuppression.js";
 import {
   campaignEligibility,
@@ -79,6 +80,34 @@ async function retryStillEligible(message) {
   const suppressed = await getSuppressedPhoneSet([contact.phone]);
   const eligibility = campaignEligibility(contact, "sms", suppressed);
   return eligibility.sms;
+}
+
+// Stored mediaUrls embed the public base URL from send time. If PUBLIC_API_URL
+// (or the Render fallback) changes later, those links 404 — so retries rebuild
+// the URLs from mediaIds against the current base URL and only fall back to
+// the stored URLs when the base URL is unavailable.
+async function resolveRetryMediaUrls(message) {
+  const stored = Array.isArray(message.mediaUrls) ? message.mediaUrls : [];
+  const ids = (Array.isArray(message.mediaIds) ? message.mediaIds : [])
+    .map((id) => String(id))
+    .filter(Boolean);
+  if (!ids.length) return stored;
+
+  const base = getPublicBaseUrl();
+  if (!base) return stored;
+
+  try {
+    const docs = await Media.find({
+      _id: { $in: ids },
+      userId: DPS_SCOPE,
+    }).select("_id").lean();
+    const found = new Set(docs.map((doc) => String(doc._id)));
+    const urls = ids.filter((id) => found.has(id)).map((id) => `${base}/api/media/${id}/file`);
+    return urls.length ? urls : stored;
+  } catch (error) {
+    console.error("Retry media URL rebuild failed:", error?.message || error);
+    return stored;
+  }
 }
 
 async function finishRetry(message, { status, error = null, retry = false, suppressed = false }) {
@@ -163,7 +192,8 @@ export async function processDueSmsRetries(limit = 25) {
         continue;
       }
 
-      const sms = await sendSms(claim.toPhone, claim.body, claim.mediaUrls || []);
+      const mediaUrls = await resolveRetryMediaUrls(claim);
+      const sms = await sendSms(claim.toPhone, claim.body, mediaUrls);
       const acceptedStatus = sms?.status || "sent";
       await Message.updateOne(
         { _id: claim._id },

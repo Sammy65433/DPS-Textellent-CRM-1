@@ -19,6 +19,46 @@ export async function listSmsSuppressions(_req, res) {
   }
 }
 
+function csvCell(value) {
+  const text = String(value ?? "");
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+// Compliance export: every suppression row with its opt-out/opt-in trail.
+export async function exportSmsSuppressions(_req, res) {
+  try {
+    const suppressions = await SmsSuppression.find({ userId: DPS_SCOPE })
+      .sort({ optedOutAt: -1 })
+      .limit(10000)
+      .lean();
+
+    const rows = [
+      ["phone", "phoneKey", "status", "source", "keyword", "optedOutAt", "optedInAt", "createdAt", "updatedAt"],
+      ...suppressions.map((s) => [
+        s.phone,
+        s.phoneKey,
+        s.optedInAt ? "re_opted_in" : "suppressed",
+        s.source,
+        s.keyword,
+        s.optedOutAt ? new Date(s.optedOutAt).toISOString() : "",
+        s.optedInAt ? new Date(s.optedInAt).toISOString() : "",
+        s.createdAt ? new Date(s.createdAt).toISOString() : "",
+        s.updatedAt ? new Date(s.updatedAt).toISOString() : "",
+      ]),
+    ];
+
+    const csv = rows.map((row) => row.map(csvCell).join(",")).join("\n");
+    const filename = `sms-suppressions-${new Date().toISOString().slice(0, 10)}.csv`;
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    return res.send(csv);
+  } catch (error) {
+    console.error("Export SMS suppressions failed:", error);
+    return res.status(500).json({ error: "Failed to export SMS suppressions." });
+  }
+}
+
 export async function createSmsSuppression(req, res) {
   const phone = normalizeSmsPhone(req.body?.phone);
   if (!/^\d{7,15}$/.test(phone)) {

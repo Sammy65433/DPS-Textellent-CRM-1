@@ -37,6 +37,7 @@ function ContactsPage({
     onCancelEditContact,
     onDeleteMessage,
     onDeleteConversation,
+    onRefreshData,
 }) {
     const [searchTerm, setSearchTerm] = useState("");
     const [aiSearchQuery, setAiSearchQuery] = useState("");
@@ -464,6 +465,7 @@ function ContactsPage({
                         onDeleteContact={onDeleteContact}
                         searchTerm={searchTerm}
                         setSearchTerm={setSearchTerm}
+                        onRefresh={onRefreshData}
                     />
                 </Col>
 

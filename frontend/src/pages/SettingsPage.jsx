@@ -5,6 +5,7 @@ import { Alert, Button, Card, Form } from "react-bootstrap";
 import {
     createSmsSuppression,
     deleteSmsSuppression,
+    downloadSmsSuppressions,
     fetchSmsSuppressions,
 } from "../api/api";
 
@@ -93,6 +94,21 @@ function SmsSuppressionCard() {
         }
     }
 
+    async function exportCsv() {
+        setError("");
+        try {
+            const blob = await downloadSmsSuppressions();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `sms-suppressions-${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            setError(err.message || "Could not export suppressions.");
+        }
+    }
+
     return (
         <Card className="crm-card border-0 p-4 mt-4">
             <h5>SMS Suppression List</h5>
@@ -108,6 +124,9 @@ function SmsSuppressionCard() {
                     onChange={(e) => setPhone(e.target.value)}
                 />
                 <Button type="submit" variant="dark">Add</Button>
+                <Button type="button" variant="outline-secondary" onClick={exportCsv}>
+                    Export CSV
+                </Button>
             </Form>
             <Form.Text className="text-muted d-block mb-3">
                 Removing a suppression does not restore contact consent by itself — the contact must opt back in (for example by texting START) or have consent re-recorded on the contact record.

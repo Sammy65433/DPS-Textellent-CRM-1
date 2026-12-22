@@ -19,6 +19,10 @@ import {
   smsErrorCode,
   smsRetryDelayMs,
 } from "../services/smsRetryService.js";
+import {
+  createUnsubscribeToken,
+  verifyEmailToken,
+} from "../services/emailCompliance.js";
 
 test("SMS opt-out and opt-in keywords are classified", () => {
   assert.deepEqual(classifySmsKeyword("STOP"), { type: "opt_out", keyword: "stop" });
@@ -88,4 +92,17 @@ test("retry delays and permanent Twilio errors are classified", () => {
   assert.equal(smsErrorCode({ code: 21211 }), "21211");
   assert.equal(isPermanentSmsError({ code: "21211" }), true);
   assert.equal(isPermanentSmsError({ code: "30003" }), false);
+});
+
+test("unsubscribe tokens round-trip and reject tampering", () => {
+  const token = createUnsubscribeToken("507f1f77bcf86cd799439011");
+  assert.ok(token);
+
+  const payload = verifyEmailToken(token);
+  assert.equal(payload.cid, "507f1f77bcf86cd799439011");
+  assert.equal(payload.ch, "email");
+
+  assert.equal(verifyEmailToken(`${token}x`), null);
+  assert.equal(verifyEmailToken("not-a-token"), null);
+  assert.equal(verifyEmailToken(""), null);
 });

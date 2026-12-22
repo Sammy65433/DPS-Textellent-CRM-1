@@ -122,6 +122,25 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - Color-coded by preparer; real estate in teal
 - Admin/secretary calendar visibility is distinguished from individual-preparer filtering in the frontend
 
+### Compliance & Messaging
+- Per-channel consent tracking on contacts (SMS/email marketing consent, consent source/timestamp, opt-out timestamps); DPS appointment imports and CSV imports map consent columns when the source records them
+- Marketing sends (campaigns, drip, birthday, win-back) only go to contacts with recorded consent; transactional sends (manual SMS, booking confirmations, payment receipts) only respect opt-outs
+- Bulk consent backfill: select contacts in the Contacts table to record or revoke consent with a staff attestation; opted-out contacts are never re-consented this way
+- STOP/START/UNSUBSCRIBE handling: inbound keywords update the phone-level `SmsSuppression` list and matching contacts; Twilio error 21610 also records a suppression
+- SMS suppression list managed in Settings, with CSV export of the opt-out/opt-in audit trail
+- Per-recipient delivery tracking: every outbound SMS stores `twilioSid`, source, campaign, and delivery state; a signed Twilio status callback (`/api/messages/status-callback`) records sent/delivered/failed per message and rolls up into campaign `sendStats`
+- Retry worker: failed outbound SMS retries at 60s/5m/15m (max 3 attempts) after re-checking consent/suppression; MMS attachments are re-linked against the current public URL at retry time
+- Marketing email unsubscribe: every marketing email (campaigns, drip, birthday, win-back) carries an unsubscribe footer plus `List-Unsubscribe`/`List-Unsubscribe-Post` headers; the public `/api/email-preferences/unsubscribe` endpoint (GET confirm + POST one-click) sets `emailOptedOutAt` and clears email marketing consent
+- Voice calls: the Twilio voice webhook logs each inbound call to a `CallLog` matched to a contact by phone, shows calls inline in the contact conversation timeline, and a signed `/api/twilio/voice/status` callback records outcome and duration
+
+#### Twilio console setup
+- Phone number → "A MESSAGE COMES IN" webhook: `https://<backend>/api/messages/webhook` (HTTP POST)
+- Messaging Service/number status callback is set automatically per message via `TWILIO_STATUS_CALLBACK_URL` or `${PUBLIC_API_URL}/api/messages/status-callback`
+- Enable Advanced Opt-Out (or handle STOP/START keywords) so carrier-level blocks match the CRM suppression list
+- Phone number → "A CALL COMES IN" webhook: `https://<backend>/api/twilio/voice` (HTTP POST)
+- Phone number → "Call status changes" webhook: `https://<backend>/api/twilio/voice/status` (HTTP POST)
+- Set `PUBLIC_API_URL` to the stable backend URL — unsubscribe links, MMS URLs, and status callbacks all depend on it
+
 ### Staff Management (Admin)
 - Invite staff (email + one-time setup link, 24h expiry)
 - Deactivate/reactivate accounts; cannot deactivate self

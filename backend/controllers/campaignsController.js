@@ -16,6 +16,7 @@ import {
   smsErrorCode,
   smsRetryDelayMs,
 } from "../services/smsRetryService.js";
+import { marketingEmailFooter } from "../services/emailCompliance.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150; // gentle pacing between outbound messages
@@ -68,12 +69,14 @@ async function deliverCampaign(campaign) {
       }
 
       stats.email.recipients++;
+      const footer = marketingEmailFooter(contact);
       try {
         const result = await resend.emails.send({
           from: "DPS CRM <appointments@dpstaxpro.com>",
           to: contact.email,
           subject: personalize(subject, contact),
-          text: personalize(body, contact),
+          text: `${personalize(body, contact)}${footer.text}`,
+          ...(Object.keys(footer.headers).length ? { headers: footer.headers } : {}),
         });
         if (result?.error) throw new Error(result.error.message || "Resend error");
         stats.email.sent++;

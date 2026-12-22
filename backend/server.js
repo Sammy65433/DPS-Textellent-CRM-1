@@ -36,6 +36,7 @@ import {
 } from "./middleware/authMiddleware.js";
 import contactLinkRoutes from "./routes/contactLinkRoutes.js";
 import smsSuppressionRoutes from "./routes/smsSuppressions.js";
+import emailPreferenceRoutes from "./routes/emailPreferences.js";
 import staffDocumentRoutes from "./routes/staffDocumentRoutes.js";
 import sharedDocumentRoutes from "./routes/sharedDocuments.js";
 import { securityHeaders } from "./middleware/securityHeaders.js";
@@ -114,6 +115,8 @@ app.patch(
   setStaffActive
 );
 app.use("/api/contact-links", contactLinkRoutes);
+// Public CAN-SPAM unsubscribe endpoint (signed token, no staff auth).
+app.use("/api/email-preferences", emailPreferenceRoutes);
 app.use("/api/templates", templateRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/ai", aiRoutes);

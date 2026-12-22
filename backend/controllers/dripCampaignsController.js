@@ -7,6 +7,7 @@ import { Resend } from "resend";
 import { logAudit } from "../services/auditLog.js";
 import { renderPlaceholders } from "../services/placeholders.js";
 import { emailMarketingEligible } from "../services/marketingCompliance.js";
+import { marketingEmailFooter } from "../services/emailCompliance.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
@@ -162,13 +163,16 @@ export async function processDripEnrollments() {
       subject = renderPlaceholders(subject, contact);
 
       if (contact.email && process.env.RESEND_API_KEY) {
+        const footer = marketingEmailFooter(contact);
         try {
           const resend = new Resend(process.env.RESEND_API_KEY);
           await resend.emails.send({
             from: "DPS CRM <appointments@dpstaxpro.com>",
             to: contact.email,
             subject: subject || "A message from DPS Professional Tax Services",
-            html: body.replace(/\n/g, "<br/>"),
+            text: `${body}${footer.text}`,
+            html: `${body.replace(/\n/g, "<br/>")}${footer.html}`,
+            ...(Object.keys(footer.headers).length ? { headers: footer.headers } : {}),
           });
           await sleep(SEND_GAP_MS);
           logAudit({
