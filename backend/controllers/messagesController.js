@@ -1,8 +1,15 @@
 import mongoose from "mongoose";
-import { sendSms } from "../services/twilioService.js";
 import { maybeSendSmsAutoReply } from "../services/autoReply.js";
 import { logAudit } from "../services/auditLog.js";
 import { renderPlaceholders } from "../services/placeholders.js";
+import { classifySmsKeyword } from "../services/marketingCompliance.js";
+import {
+  recordSmsOptIn,
+  recordSmsOptOut,
+  isSmsSuppressed,
+} from "../services/smsSuppression.js";
+import { handleTwilioStatusCallback } from "../services/twilioDelivery.js";
+import { sendTrackedSms } from "../services/trackedSms.js";
 import Message from "../models/Message.js";
 import Contact from "../models/Contact.js";
 import Template from "../models/Template.js";
@@ -80,6 +87,12 @@ export async function sendMessage(req, res) {
       return res.status(400).json({ error: "Contact has no phone number." });
     }
 
+    if (contact.smsOptedOutAt || (await isSmsSuppressed(contact.phone))) {
+      return res.status(409).json({
+        error: "This contact has opted out of SMS messages.",
+      });
+    }
+
     const baseUrl = (
       process.env.PUBLIC_API_URL ||
       `${req.protocol}://${req.get("host")}`
@@ -88,9 +101,17 @@ export async function sendMessage(req, res) {
       (m) => `${baseUrl}/api/media/${m._id}/file`
     );
 
-    let twilioMessage;
+    let result;
     try {
-      twilioMessage = await sendSms(contact.phone, finalBody, mediaUrls);
+      result = await sendTrackedSms({
+        toPhone: contact.phone,
+        body: finalBody || " ",
+        contactId: contact._id,
+        source: "manual",
+        retryable: false,
+        mediaUrls,
+        mediaIds: mediaDocs.map((m) => m._id),
+      });
     } catch (smsError) {
       console.error("Twilio send failed:", smsError?.message || smsError);
       return res.status(502).json({
@@ -99,17 +120,14 @@ export async function sendMessage(req, res) {
       });
     }
 
-    const savedMessage = await Message.create({
-      userId: DPS_SCOPE,
-      contactId: contact._id,
-      toPhone: contact.phone,
-      fromPhone: process.env.TWILIO_PHONE_NUMBER,
-      body: finalBody,
-      direction: "outbound",
-      status: twilioMessage.status || "sent",
-      twilioSid: twilioMessage.sid,
-      mediaIds: mediaDocs.map((m) => m._id),
-    });
+    if (!result.ok) {
+      return res.status(502).json({
+        error:
+          "SMS provider error — the message was not sent. Check the Twilio account status and credentials.",
+      });
+    }
+
+    const savedMessage = result.message;
 
     logAudit({
       staffUserId: req.user?._id,
@@ -123,7 +141,7 @@ export async function sendMessage(req, res) {
     return res.json({
       success: true,
       message: "SMS sent and logged.",
-      twilioSid: twilioMessage.sid,
+      twilioSid: result.sms?.sid || result.message?.twilioSid || null,
       dbMessage: savedMessage,
     });
   } catch (error) {
@@ -236,6 +254,15 @@ function sendEmptyTwiml(res) {
   return res.type("text/xml").send(EMPTY_TWIML);
 }
 
+export async function handleSmsStatusCallback(req, res) {
+  try {
+    await handleTwilioStatusCallback(req.body ?? {});
+  } catch (error) {
+    console.error("SMS status callback failed:", error?.message || error);
+  }
+  return sendEmptyTwiml(res);
+}
+
 // Contacts store digits only (7-15 chars, no +). Twilio sends E.164 like
 // +19735551234, so match on the full digit string or the last 10 digits
 // (covers US numbers stored without the country code).
@@ -264,6 +291,31 @@ export async function receiveMessage(req, res) {
   }
 
   try {
+    const keywordAction = classifySmsKeyword(text);
+    if (keywordAction?.type === "opt_out") {
+      await recordSmsOptOut(from, {
+        source: "twilio_keyword",
+        keyword: keywordAction.keyword,
+      });
+      logAudit({
+        action: "sms.opt_out",
+        targetType: "phone",
+        targetId: from,
+        details: `keyword ${keywordAction.keyword}`,
+      });
+    } else if (keywordAction?.type === "opt_in") {
+      await recordSmsOptIn(from, {
+        source: "twilio_keyword",
+        keyword: keywordAction.keyword,
+      });
+      logAudit({
+        action: "sms.opt_in",
+        targetType: "phone",
+        targetId: from,
+        details: `keyword ${keywordAction.keyword}`,
+      });
+    }
+
     const duplicate = await Message.findOne({
       userId: DPS_SCOPE,
       twilioSid: messageSid,

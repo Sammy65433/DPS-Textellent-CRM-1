@@ -1,10 +1,15 @@
 import Contact from "../models/Contact.js";
 import AutoResponder from "../models/AutoResponder.js";
-import Message from "../models/Message.js";
 import { Resend } from "resend";
-import { sendSms, withTextOnlyNotice } from "./twilioService.js";
+import { withTextOnlyNotice } from "./twilioService.js";
+import { sendTrackedSms } from "./trackedSms.js";
 import { logAudit } from "./auditLog.js";
 import { renderPlaceholders } from "./placeholders.js";
+import { getSuppressedPhoneSet } from "./smsSuppression.js";
+import {
+  emailMarketingEligible,
+  smsMarketingEligible,
+} from "./marketingCompliance.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
@@ -83,6 +88,9 @@ export async function runBirthdayTick() {
     birthday: { $ne: null },
     $or: [{ email: { $regex: /.+/ } }, { phone: { $regex: /.+/ } }],
   });
+  const suppressedPhones = await getSuppressedPhoneSet(
+    contacts.map((contact) => contact.phone).filter(Boolean)
+  );
 
   let sent = 0;
   for (const contact of contacts) {
@@ -93,9 +101,13 @@ export async function runBirthdayTick() {
 
     const name = contact.firstName || contact.name || "friend";
     const wantsEmail =
-      canEmail && (channels === "email" || channels === "both") && !!contact.email;
+      canEmail &&
+      (channels === "email" || channels === "both") &&
+      emailMarketingEligible(contact);
     const wantsSms =
-      canSms && (channels === "sms" || channels === "both") && !!contact.phone;
+      canSms &&
+      (channels === "sms" || channels === "both") &&
+      smsMarketingEligible(contact, suppressedPhones);
     if (!wantsEmail && !wantsSms) continue;
 
     let delivered = false;
@@ -127,19 +139,17 @@ export async function runBirthdayTick() {
       );
 
       try {
-        const twilioMessage = await sendSms(contact.phone, body);
-        await Message.create({
-          userId: DPS_SCOPE,
-          contactId: contact._id,
+        const result = await sendTrackedSms({
           toPhone: contact.phone,
-          fromPhone: process.env.TWILIO_PHONE_NUMBER || "",
           body,
-          direction: "outbound",
-          status: twilioMessage.status || "sent",
-          twilioSid: twilioMessage.sid,
+          contactId: contact._id,
+          source: "birthday",
+          retryable: true,
         });
-        delivered = true;
-        console.log("Birthday SMS sent to", contact.phone);
+        if (result.ok) {
+          delivered = true;
+          console.log("Birthday SMS sent to", contact.phone);
+        }
       } catch (smsError) {
         console.error("Birthday SMS failed for", contact.phone, smsError?.message || smsError);
       }

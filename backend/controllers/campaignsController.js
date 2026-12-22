@@ -7,6 +7,15 @@ import { Resend } from "resend";
 import { sendSms } from "../services/twilioService.js";
 import { logAudit } from "../services/auditLog.js";
 import { renderPlaceholders } from "../services/placeholders.js";
+import { getSuppressedPhoneSet, recordSmsOptOut } from "../services/smsSuppression.js";
+import {
+  campaignEligibility,
+} from "../services/marketingCompliance.js";
+import {
+  isPermanentSmsError,
+  smsErrorCode,
+  smsRetryDelayMs,
+} from "../services/smsRetryService.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150; // gentle pacing between outbound messages
@@ -14,24 +23,51 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const personalize = renderPlaceholders;
 
-// Sends a campaign's email and/or SMS to all recipients.
-// Returns counts; per-recipient failures are logged and counted, not thrown.
+function emptySendStats() {
+  return {
+    sms: { recipients: 0, sent: 0, delivered: 0, failed: 0, skipped: 0, retries: 0 },
+    email: { recipients: 0, sent: 0, delivered: 0, failed: 0, skipped: 0 },
+    updatedAt: new Date(),
+  };
+}
+
+function legacyCounts(stats) {
+  return {
+    sentCount: stats.sms.sent + stats.email.sent,
+    failedCount: stats.sms.failed + stats.email.failed,
+  };
+}
+
+// Sends a campaign's email and/or SMS to consented, non-suppressed recipients.
+// SMS failures are queued for the retry worker; delivery is confirmed later by
+// Twilio status callbacks.
 async function deliverCampaign(campaign) {
-  if (!campaign.populate) return { sentCount: 0, failedCount: 0 };
+  const stats = emptySendStats();
+  if (!campaign.populate) return { stats, ...legacyCounts(stats) };
   await campaign.populate("templateId contactIds");
 
   const contacts = Array.isArray(campaign.contactIds) ? campaign.contactIds : [];
+  const suppressedPhones = await getSuppressedPhoneSet(
+    contacts.map((contact) => contact.phone).filter(Boolean)
+  );
+  const wantsSms = campaign.type === "sms" || campaign.type === "both";
+  const wantsEmail = campaign.type === "email" || campaign.type === "both";
+  const emailConfigured = Boolean(process.env.RESEND_API_KEY);
   let body = campaign.body || "";
   if (!body && campaign.templateId?.body) body = campaign.templateId.body;
   const subject = campaign.subject || campaign.name || "DPS Update";
 
-  let sentCount = 0;
-  let failedCount = 0;
-
-  if ((campaign.type === "email" || campaign.type === "both") && process.env.RESEND_API_KEY) {
+  if (wantsEmail && emailConfigured) {
     const resend = new Resend(process.env.RESEND_API_KEY);
     for (const contact of contacts) {
       if (!contact.email) continue;
+      const eligibility = campaignEligibility(contact, campaign.type, suppressedPhones);
+      if (!eligibility.email) {
+        stats.email.skipped++;
+        continue;
+      }
+
+      stats.email.recipients++;
       try {
         const result = await resend.emails.send({
           from: "DPS CRM <appointments@dpstaxpro.com>",
@@ -40,42 +76,133 @@ async function deliverCampaign(campaign) {
           text: personalize(body, contact),
         });
         if (result?.error) throw new Error(result.error.message || "Resend error");
-        sentCount++;
+        stats.email.sent++;
         await sleep(SEND_GAP_MS);
       } catch (e) {
-        failedCount++;
+        stats.email.failed++;
         console.error(`Campaign email failed for ${contact.email}:`, e.message || e);
       }
     }
+  } else if (wantsEmail) {
+    for (const contact of contacts) {
+      if (!contact.email) continue;
+      const eligibility = campaignEligibility(contact, campaign.type, suppressedPhones);
+      if (!eligibility.email) continue;
+      stats.email.recipients++;
+      stats.email.skipped++;
+    }
   }
 
-  if (campaign.type === "sms" || campaign.type === "both") {
+  if (wantsSms) {
     for (const contact of contacts) {
       if (!contact.phone) continue;
+      const eligibility = campaignEligibility(contact, campaign.type, suppressedPhones);
+      if (!eligibility.sms) {
+        stats.sms.skipped++;
+        continue;
+      }
+
       const text = personalize(body, contact);
-      if (!text) continue;
+      if (!text) {
+        stats.sms.skipped++;
+        continue;
+      }
+
+      stats.sms.recipients++;
+      const now = new Date();
+      const message = await Message.create({
+        userId: DPS_SCOPE,
+        contactId: contact._id,
+        campaignId: campaign._id,
+        toPhone: contact.phone,
+        fromPhone: process.env.TWILIO_PHONE_NUMBER || "",
+        body: text,
+        direction: "outbound",
+        status: "queued",
+        source: "campaign",
+        retryable: true,
+        attemptCount: 1,
+        maxAttempts: 3,
+        lastAttemptAt: now,
+      }).catch((e) => {
+        console.error("Campaign SMS log failed:", e.message);
+        return null;
+      });
+
+      if (!message) {
+        stats.sms.failed++;
+        continue;
+      }
+
       try {
         const sms = await sendSms(contact.phone, text);
-        sentCount++;
+        const acceptedStatus = sms?.status || "sent";
+        const terminalFailure = ["failed", "undelivered", "canceled"].includes(acceptedStatus);
+        await Message.updateOne(
+          { _id: message._id },
+          {
+            $set: {
+              status: acceptedStatus,
+              twilioSid: sms?.sid || null,
+              nextRetryAt: null,
+              lastAttemptAt: new Date(),
+              ...(terminalFailure ? { failedAt: new Date() } : {}),
+            },
+          }
+        ).catch((updateError) => {
+          console.error("Campaign SMS status update failed:", updateError.message);
+        });
+
+        if (terminalFailure) {
+          stats.sms.failed++;
+        } else {
+          stats.sms.sent++;
+        }
         await sleep(SEND_GAP_MS);
-        await Message.create({
-          userId: DPS_SCOPE,
-          contactId: contact._id,
-          toPhone: contact.phone,
-          fromPhone: process.env.TWILIO_PHONE_NUMBER || "",
-          body: text,
-          direction: "outbound",
-          status: sms?.status || "sent",
-          twilioSid: sms?.sid || null,
-        }).catch((e) => console.error("Campaign SMS log failed:", e.message));
       } catch (e) {
-        failedCount++;
+        if (smsErrorCode(e) === "21610") {
+          await recordSmsOptOut(contact.phone, {
+            source: "twilio_error",
+            keyword: "21610",
+          }).catch((suppressionError) => {
+            console.error("Campaign SMS suppression update failed:", suppressionError?.message || suppressionError);
+          });
+        }
+
+        const permanent = isPermanentSmsError(e);
+        const shouldRetry =
+          !permanent &&
+          Number(message.attemptCount || 1) < Number(message.maxAttempts || 3);
+        const nextRetryAt = shouldRetry
+          ? new Date(Date.now() + smsRetryDelayMs(message.attemptCount || 1))
+          : null;
+
+        await Message.updateOne(
+          { _id: message._id },
+          {
+            $set: {
+              status: shouldRetry ? "send_failed" : "failed",
+              nextRetryAt,
+              failedAt: shouldRetry ? null : new Date(),
+              lastAttemptAt: new Date(),
+              lastError: String(e?.message || e).slice(0, 1000),
+              lastErrorCode: smsErrorCode(e),
+            },
+          }
+        ).catch((updateError) => {
+          console.error("Campaign SMS retry state update failed:", updateError.message);
+        });
+
+        if (shouldRetry) stats.sms.retries++;
+        else stats.sms.failed++;
         console.error(`Campaign SMS failed for ${contact.phone}:`, e.message || e);
       }
     }
   }
 
-  return { sentCount, failedCount };
+  stats.updatedAt = new Date();
+  campaign.sendStats = stats;
+  return { stats, ...legacyCounts(stats) };
 }
 
 function parseScheduledAt(value) {
@@ -394,6 +521,7 @@ export async function sendCampaign(req, res) {
       message: `Campaign sent to ${sentCount} recipient(s)${suffix}.`,
       sentCount,
       failedCount,
+      stats: campaign.sendStats,
     });
   } catch (error) {
     console.error("Send campaign failed:", error);

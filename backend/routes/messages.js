@@ -6,9 +6,11 @@ import {
   getMessagesByContact,
   deleteMessage,
   deleteMessagesByContact,
+  handleSmsStatusCallback,
 } from "../controllers/messagesController.js";
 import { requireAuth, requireStaff } from "../middleware/authMiddleware.js";
 import { validateTwilioSignature } from "../middleware/twilioWebhook.js";
+import { getSmsStatusCallbackUrl } from "../services/twilioService.js";
 
 const router = express.Router();
 
@@ -20,6 +22,19 @@ router.post(
   express.urlencoded({ extended: false }),
   validateTwilioSignature,
   receiveMessage
+);
+
+router.post(
+  "/status-callback",
+  express.urlencoded({ extended: false }),
+  (req, res, next) => {
+    req.twilioWebhookUrl =
+      getSmsStatusCallbackUrl() ||
+      `${req.protocol}://${req.get("host")}${req.originalUrl}`;
+    next();
+  },
+  validateTwilioSignature,
+  handleSmsStatusCallback
 );
 
 router.use(requireAuth, requireStaff);

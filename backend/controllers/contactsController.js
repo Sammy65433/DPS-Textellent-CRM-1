@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 import Contact from "../models/Contact.js";
 import { dpsFetch } from "../services/dpsFetch.js";
 import { fetchAllAppointments, computeVisitStats } from "../services/visitStats.js";
+import {
+  appointmentEmailConsent,
+  appointmentSmsConsent,
+  parseConsentValue,
+} from "../services/marketingCompliance.js";
 
 const DPS_CONTACT_SCOPE = "user123";
 
@@ -51,6 +56,86 @@ function validateFields(fields) {
   return null;
 }
 
+function consentDate(value) {
+  if (value === undefined || value === null || value === "") return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function consentSource(value, fallback = "manual") {
+  return String(value ?? fallback).trim().slice(0, 100);
+}
+
+function consentPatch(body = {}) {
+  const patch = {};
+  const now = new Date();
+
+  const smsConsent = parseConsentValue(body.smsMarketingConsent);
+  if (smsConsent !== null) {
+    patch.smsMarketingConsent = smsConsent;
+    if (smsConsent) {
+      patch.smsConsentSource = consentSource(body.smsConsentSource);
+      patch.smsConsentAt = consentDate(body.smsConsentAt) || now;
+    }
+  }
+  if (body.smsConsentSource !== undefined) {
+    patch.smsConsentSource = consentSource(body.smsConsentSource, "");
+  }
+  if (body.smsConsentAt !== undefined) {
+    patch.smsConsentAt = consentDate(body.smsConsentAt);
+  }
+  if (body.smsOptedOut === true) {
+    patch.smsMarketingConsent = false;
+    patch.smsOptedOutAt = now;
+  } else if (body.smsOptedOut === false) {
+    patch.smsOptedOutAt = null;
+  }
+  if (body.smsOptedOutAt !== undefined) {
+    patch.smsOptedOutAt = consentDate(body.smsOptedOutAt);
+  }
+
+  const emailConsent = parseConsentValue(body.emailMarketingConsent);
+  if (emailConsent !== null) {
+    patch.emailMarketingConsent = emailConsent;
+    if (emailConsent) {
+      patch.emailConsentSource = consentSource(body.emailConsentSource);
+      patch.emailConsentAt = consentDate(body.emailConsentAt) || now;
+    }
+  }
+  if (body.emailConsentSource !== undefined) {
+    patch.emailConsentSource = consentSource(body.emailConsentSource, "");
+  }
+  if (body.emailConsentAt !== undefined) {
+    patch.emailConsentAt = consentDate(body.emailConsentAt);
+  }
+  if (body.emailOptedOut === true) {
+    patch.emailMarketingConsent = false;
+    patch.emailOptedOutAt = now;
+  } else if (body.emailOptedOut === false) {
+    patch.emailOptedOutAt = null;
+  }
+  if (body.emailOptedOutAt !== undefined) {
+    patch.emailOptedOutAt = consentDate(body.emailOptedOutAt);
+  }
+
+  return patch;
+}
+
+function consentCreateFields(body = {}) {
+  return {
+    smsMarketingConsent: false,
+    smsConsentSource: "",
+    smsConsentAt: null,
+    smsOptedOutAt: null,
+    emailMarketingConsent: false,
+    emailConsentSource: "",
+    emailConsentAt: null,
+    emailOptedOutAt: null,
+    ...consentPatch(body),
+  };
+}
+
 export async function createContact(req, res) {
   const fields = contactFields(req.body);
   const validationError = validateFields(fields);
@@ -62,6 +147,7 @@ export async function createContact(req, res) {
   try {
     const contact = await Contact.create({
       ...fields,
+      ...consentCreateFields(req.body),
       userId: DPS_CONTACT_SCOPE,
     });
     return res.status(201).json(contact);
@@ -126,6 +212,7 @@ export async function updateContact(req, res) {
     if (req.body?.customFields === undefined) {
       delete update.customFields;
     }
+    Object.assign(update, consentPatch(req.body));
 
     const contact = await Contact.findOneAndUpdate(
       { _id: req.params.id, userId: DPS_CONTACT_SCOPE },
@@ -218,13 +305,25 @@ export async function importAppointmentContact(req, res) {
       });
     }
 
+    const smsConsent = appointmentSmsConsent(appointment);
+    const emailConsent = appointmentEmailConsent(appointment);
+    const importedAt = new Date();
+
     const fields = {
       firstName: String(appointment.first_name ?? "").trim(),
       lastName: String(appointment.last_name ?? "").trim(),
       phone: cleanPhone(appointment.phone),
       email: cleanEmail(appointment.email),
       tags: "",
-      notes: `Imported from DPS ${appointmentType} appointment. Marketing consent not recorded.`,
+      notes: `Imported from DPS ${appointmentType} appointment.`,
+      smsMarketingConsent: smsConsent.granted,
+      smsConsentSource: smsConsent.source,
+      smsConsentAt: smsConsent.granted ? importedAt : null,
+      smsOptedOutAt: null,
+      emailMarketingConsent: emailConsent.granted,
+      emailConsentSource: emailConsent.source,
+      emailConsentAt: emailConsent.granted ? importedAt : null,
+      emailOptedOutAt: null,
     };
 
     const validationError = validateFields(fields);
@@ -331,6 +430,24 @@ export async function importContacts(req, res) {
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
+    const smsConsent = parseConsentValue(
+      row.sms_marketing_consent ??
+        row.smsmarketingconsent ??
+        row.sms_consent ??
+        row.smsconsent ??
+        row["sms consent"] ??
+        row["sms marketing consent"]
+    );
+    const emailConsent = parseConsentValue(
+      row.email_marketing_consent ??
+        row.emailmarketingconsent ??
+        row.email_consent ??
+        row.emailconsent ??
+        row["email consent"] ??
+        row["email marketing consent"]
+    );
+    const consentedAt = new Date();
+
     const fields = {
       firstName: row.firstname || row.first_name || row["first name"] || "",
       lastName: row.lastname || row.last_name || row["last name"] || "",
@@ -339,6 +456,14 @@ export async function importContacts(req, res) {
       tags: row.tags || "",
       notes: row.notes || "",
       birthday: row.birthday || "",
+      smsMarketingConsent: smsConsent === true,
+      smsConsentSource: smsConsent === true ? String(row.sms_consent_source || "CSV import").trim().slice(0, 100) : "",
+      smsConsentAt: smsConsent === true ? consentedAt : null,
+      smsOptedOutAt: null,
+      emailMarketingConsent: emailConsent === true,
+      emailConsentSource: emailConsent === true ? String(row.email_consent_source || "CSV import").trim().slice(0, 100) : "",
+      emailConsentAt: emailConsent === true ? consentedAt : null,
+      emailOptedOutAt: null,
     };
 
     const validationError =

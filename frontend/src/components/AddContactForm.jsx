@@ -102,6 +102,62 @@ function AddContactForm({
                         }
                     />
 
+                    <div className="mb-2 p-2 border rounded">
+                        <div className="fw-semibold small mb-1">Marketing consent</div>
+                        <Form.Check
+                            type="checkbox"
+                            id="smsMarketingConsent"
+                            label="Agreed to SMS marketing messages"
+                            checked={!!contactForm.smsMarketingConsent}
+                            onChange={e =>
+                                setContactForm(prev => ({
+                                    ...prev,
+                                    smsMarketingConsent: e.target.checked,
+                                    smsOptedOut: e.target.checked ? false : prev.smsOptedOut,
+                                }))
+                            }
+                        />
+                        <Form.Check
+                            type="checkbox"
+                            id="smsOptedOut"
+                            label="Opted out of SMS"
+                            checked={!!contactForm.smsOptedOut}
+                            onChange={e =>
+                                setContactForm(prev => ({
+                                    ...prev,
+                                    smsOptedOut: e.target.checked,
+                                    smsMarketingConsent: e.target.checked ? false : prev.smsMarketingConsent,
+                                }))
+                            }
+                        />
+                        <Form.Check
+                            type="checkbox"
+                            id="emailMarketingConsent"
+                            label="Agreed to email marketing messages"
+                            checked={!!contactForm.emailMarketingConsent}
+                            onChange={e =>
+                                setContactForm(prev => ({
+                                    ...prev,
+                                    emailMarketingConsent: e.target.checked,
+                                    emailOptedOut: e.target.checked ? false : prev.emailOptedOut,
+                                }))
+                            }
+                        />
+                        <Form.Check
+                            type="checkbox"
+                            id="emailOptedOut"
+                            label="Opted out of email"
+                            checked={!!contactForm.emailOptedOut}
+                            onChange={e =>
+                                setContactForm(prev => ({
+                                    ...prev,
+                                    emailOptedOut: e.target.checked,
+                                    emailMarketingConsent: e.target.checked ? false : prev.emailMarketingConsent,
+                                }))
+                            }
+                        />
+                    </div>
+
                     <Form.Control
                         className="mb-2"
                         placeholder="Tags (comma separated)"

@@ -87,6 +87,15 @@ export async function sendEmailMessage(req, res) {
       return res.status(503).json({ error: "Email service unavailable." });
     }
 
+    const recipientContact =
+      contact ||
+      (await Contact.findOne({ userId: DPS_SCOPE, email: recipient }));
+    if (recipientContact?.emailOptedOutAt) {
+      return res.status(409).json({
+        error: "This contact has opted out of email messages.",
+      });
+    }
+
     // Send as plain text. Do not insert staff-entered content into HTML.
     const resend = new Resend(process.env.RESEND_API_KEY);
     const result = await resend.emails.send({

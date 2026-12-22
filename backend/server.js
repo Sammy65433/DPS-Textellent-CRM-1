@@ -21,6 +21,7 @@ import twilioVoiceRoutes from "./routes/twilioVoice.js";
 import paymentRoutes from "./routes/payments.js";
 import { startWinBackScheduler } from "./services/winBackScheduler.js";
 import { startBookingConfirmScheduler } from "./services/bookingConfirmScheduler.js";
+import { startSmsRetryScheduler } from "./services/smsRetryService.js";
 
 import { connectDB } from "./config/db.js";
 import AuditLog from "./models/AuditLog.js";
@@ -34,6 +35,7 @@ import {
   requireAdmin,
 } from "./middleware/authMiddleware.js";
 import contactLinkRoutes from "./routes/contactLinkRoutes.js";
+import smsSuppressionRoutes from "./routes/smsSuppressions.js";
 import staffDocumentRoutes from "./routes/staffDocumentRoutes.js";
 import sharedDocumentRoutes from "./routes/sharedDocuments.js";
 import { securityHeaders } from "./middleware/securityHeaders.js";
@@ -81,6 +83,7 @@ if (process.env.CRM_DISABLE_SCHEDULERS !== "true") {
   startBirthdayScheduler();
   startWinBackScheduler();
   startBookingConfirmScheduler();
+  startSmsRetryScheduler();
   setInterval(() => { processDripEnrollments(); }, 60 * 1000);
 }
 
@@ -131,6 +134,7 @@ app.post(
   }
 );
 app.use("/api/messages", messageRoutes);
+app.use("/api/sms-suppressions", smsSuppressionRoutes);
 app.use("/api/twilio", twilioVoiceRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/contacts", contactRoutes);

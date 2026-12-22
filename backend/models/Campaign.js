@@ -50,6 +50,24 @@ const campaignSchema = new mongoose.Schema(
             type: Date,
             default: null,
         },
+        sendStats: {
+            sms: {
+                recipients: { type: Number, default: 0, min: 0 },
+                sent: { type: Number, default: 0, min: 0 },
+                delivered: { type: Number, default: 0, min: 0 },
+                failed: { type: Number, default: 0, min: 0 },
+                skipped: { type: Number, default: 0, min: 0 },
+                retries: { type: Number, default: 0, min: 0 },
+            },
+            email: {
+                recipients: { type: Number, default: 0, min: 0 },
+                sent: { type: Number, default: 0, min: 0 },
+                delivered: { type: Number, default: 0, min: 0 },
+                failed: { type: Number, default: 0, min: 0 },
+                skipped: { type: Number, default: 0, min: 0 },
+            },
+            updatedAt: { type: Date, default: null },
+        },
     },
     { timestamps: true }
 );

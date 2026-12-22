@@ -11,6 +11,15 @@ function contactStatus(contact) {
     return { label: "Inactive", tone: "gray" };
 }
 
+function consentSummary(contact) {
+    const items = [];
+    if (contact.smsOptedOutAt) items.push("SMS opted out");
+    else if (contact.smsMarketingConsent) items.push("SMS consent");
+    if (contact.emailOptedOutAt) items.push("email opted out");
+    else if (contact.emailMarketingConsent) items.push("email consent");
+    return items.join(" • ");
+}
+
 function ContactsTable({
     contacts,
     selectedContact,
@@ -91,6 +100,9 @@ function ContactsTable({
                                                     <div className="jat-cell-main">
                                                         <strong>{name || "Unnamed contact"}</strong>
                                                         <span className="jat-sub">{contact.email || "No email"}</span>
+                                                        {consentSummary(contact) && (
+                                                            <span className="jat-sub">{consentSummary(contact)}</span>
+                                                        )}
                                                     </div>
                                                 </td>
                                                 <td>{contact.phone || "—"}</td>

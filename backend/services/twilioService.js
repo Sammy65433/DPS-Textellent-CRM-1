@@ -24,6 +24,27 @@ export function withTextOnlyNotice(body) {
   return `${text}\n\n${TEXT_ONLY_NOTICE}`;
 }
 
+export function getSmsStatusCallbackUrl() {
+  const explicit = String(process.env.TWILIO_STATUS_CALLBACK_URL || "").trim();
+  if (explicit) return explicit.replace(/\/+$/, "");
+
+  const base = String(
+    process.env.PUBLIC_API_URL ||
+      process.env.CRM_PUBLIC_URL ||
+      process.env.RENDER_EXTERNAL_URL ||
+      ""
+  ).trim();
+
+  return base ? `${base.replace(/\/+$/, "")}/api/messages/status-callback` : null;
+}
+
+function smsStatusCallbackParams() {
+  const statusCallback = getSmsStatusCallbackUrl();
+  return statusCallback
+    ? { statusCallback, statusCallbackMethod: "POST" }
+    : {};
+}
+
 // CRM contacts store digits only (7-15 chars, no +). Twilio requires E.164.
 function toE164(phone) {
   const raw = String(phone || "").trim();
@@ -51,6 +72,7 @@ export const sendSms = async (to, body, mediaUrls = []) => {
     body: body || " ",
     from: toE164(process.env.TWILIO_PHONE_NUMBER),
     to: toE164(to),
+    ...smsStatusCallbackParams(),
     ...(urls.length ? { mediaUrl: urls } : {}),
   });
 };

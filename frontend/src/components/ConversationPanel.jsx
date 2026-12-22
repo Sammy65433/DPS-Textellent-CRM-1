@@ -149,6 +149,17 @@ function ConversationPanel({
                                         <span>
                                             {msg.direction} •{" "}
                                             {new Date(msg.createdAt).toLocaleString()}
+                                            {msg.direction === "outbound" && msg.status && (
+                                                <span className="ms-2">
+                                                    • {msg.status}
+                                                    {msg.deliveredAt
+                                                        ? ` • delivered ${new Date(msg.deliveredAt).toLocaleString()}`
+                                                        : ""}
+                                                    {msg.failedAt
+                                                        ? ` • failed ${new Date(msg.failedAt).toLocaleString()}`
+                                                        : ""}
+                                                </span>
+                                            )}
                                         </span>
                                         <Button
                                             size="sm"

@@ -70,6 +70,10 @@ export function useAppHandlers({
             birthday: "",
             tags: "",
             notes: "",
+            smsMarketingConsent: false,
+            smsOptedOut: false,
+            emailMarketingConsent: false,
+            emailOptedOut: false,
             customFields: {},
         });
     };
@@ -280,6 +284,10 @@ export function useAppHandlers({
               : "",
             tags: contact.tags || "",
             notes: contact.notes || "",
+            smsMarketingConsent: !!contact.smsMarketingConsent,
+            smsOptedOut: !!contact.smsOptedOutAt,
+            emailMarketingConsent: !!contact.emailMarketingConsent,
+            emailOptedOut: !!contact.emailOptedOutAt,
             customFields: contact.customFields || {},
         });
     };

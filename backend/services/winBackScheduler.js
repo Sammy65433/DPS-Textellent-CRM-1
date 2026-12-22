@@ -1,13 +1,18 @@
 import AutoResponder from "../models/AutoResponder.js";
 import Contact from "../models/Contact.js";
 import EmailMessage from "../models/EmailMessage.js";
-import Message from "../models/Message.js";
 import { Resend } from "resend";
-import { sendSms, withTextOnlyNotice } from "./twilioService.js";
+import { withTextOnlyNotice } from "./twilioService.js";
+import { sendTrackedSms } from "./trackedSms.js";
 import { findInactiveContacts } from "./visitStats.js";
 import { logAudit } from "./auditLog.js";
 import { groqGenerate } from "../controllers/aiController.js";
 import { renderPlaceholders } from "./placeholders.js";
+import { getSuppressedPhoneSet } from "./smsSuppression.js";
+import {
+  emailMarketingEligible,
+  smsMarketingEligible,
+} from "./marketingCompliance.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
@@ -103,6 +108,9 @@ export async function runWinBackTick() {
   }).format(now);
 
   const inactive = await findInactiveContacts(inactiveDays);
+  const suppressedPhones = await getSuppressedPhoneSet(
+    inactive.map(({ contact }) => contact.phone).filter(Boolean)
+  );
   const resend = canEmail ? new Resend(process.env.RESEND_API_KEY) : null;
   const useAi = !!config.aiPersonalize;
   let aiBudget = AI_PERSONALIZE_LIMIT;
@@ -113,9 +121,13 @@ export async function runWinBackTick() {
 
     const name = contact.firstName || "there";
     const wantsEmail =
-      canEmail && (channels === "email" || channels === "both") && !!contact.email;
+      canEmail &&
+      (channels === "email" || channels === "both") &&
+      emailMarketingEligible(contact);
     const wantsSms =
-      canSms && (channels === "sms" || channels === "both") && !!contact.phone;
+      canSms &&
+      (channels === "sms" || channels === "both") &&
+      smsMarketingEligible(contact, suppressedPhones);
     if (!wantsEmail && !wantsSms) continue;
 
     // Pre-generate AI bodies once per contact (shared across channels is not
@@ -171,19 +183,17 @@ export async function runWinBackTick() {
         : DEFAULT_WIN_BACK_SMS(name)));
 
       try {
-        const twilioMessage = await sendSms(contact.phone, body);
-        await Message.create({
-          userId: DPS_SCOPE,
-          contactId: contact._id,
+        const result = await sendTrackedSms({
           toPhone: contact.phone,
-          fromPhone: process.env.TWILIO_PHONE_NUMBER || "",
           body,
-          direction: "outbound",
-          status: twilioMessage.status || "sent",
-          twilioSid: twilioMessage.sid,
+          contactId: contact._id,
+          source: "win_back",
+          retryable: true,
         });
-        delivered = true;
-        console.log("Win-back SMS sent to", contact.phone);
+        if (result.ok) {
+          delivered = true;
+          console.log("Win-back SMS sent to", contact.phone);
+        }
       } catch (smsError) {
         console.error("Win-back SMS failed for", contact.phone, smsError?.message || smsError);
       }

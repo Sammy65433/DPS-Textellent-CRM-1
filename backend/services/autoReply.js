@@ -1,7 +1,8 @@
 import AutoResponder from "../models/AutoResponder.js";
-import Message from "../models/Message.js";
-import { sendSms, withTextOnlyNotice } from "./twilioService.js";
+import { withTextOnlyNotice } from "./twilioService.js";
+import { sendTrackedSms } from "./trackedSms.js";
 import { renderPlaceholders } from "./placeholders.js";
+import { isSmsSuppressed } from "./smsSuppression.js";
 
 const DPS_SCOPE = "user123";
 const TZ = "America/New_York";
@@ -103,6 +104,9 @@ export async function maybeSendSmsAutoReply({ contact, from, to, body }) {
   try {
     const keyword = String(body || "").trim().toLowerCase();
     if (SKIP_KEYWORDS.has(keyword)) return { sent: false, reason: "keyword" };
+    if (contact?.smsOptedOutAt || (await isSmsSuppressed(from))) {
+      return { sent: false, reason: "opted out" };
+    }
 
     const now = etNow();
     const picked = await pickResponder(now);
@@ -119,18 +123,18 @@ export async function maybeSendSmsAutoReply({ contact, from, to, body }) {
     const replyBody = withTextOnlyNotice(personalize(raw, contact));
     if (!replyBody) return { sent: false, reason: "empty message" };
 
-    const twilioMessage = await sendSms(from, replyBody);
-
-    await Message.create({
-      userId: DPS_SCOPE,
-      contactId: contact?._id ?? null,
+    const result = await sendTrackedSms({
       toPhone: from,
-      fromPhone: process.env.TWILIO_PHONE_NUMBER || to,
       body: replyBody,
-      direction: "outbound",
-      status: twilioMessage.status || "sent",
-      twilioSid: twilioMessage.sid,
+      contactId: contact?._id ?? null,
+      source: "auto_reply",
+      retryable: false,
+      fromPhone: to,
     });
+
+    if (!result.ok) {
+      return { sent: false, reason: "send failed" };
+    }
 
     console.log("Auto-reply sent:", type, "to", from);
     return { sent: true, type };

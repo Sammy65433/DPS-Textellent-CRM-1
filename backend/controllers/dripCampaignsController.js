@@ -6,6 +6,7 @@ import Template from "../models/Template.js";
 import { Resend } from "resend";
 import { logAudit } from "../services/auditLog.js";
 import { renderPlaceholders } from "../services/placeholders.js";
+import { emailMarketingEligible } from "../services/marketingCompliance.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150;
@@ -136,6 +137,12 @@ export async function processDripEnrollments() {
       }
       const contact = await Contact.findById(enr.contactId);
       if (!contact) {
+        enr.status = "cancelled";
+        await enr.save();
+        continue;
+      }
+
+      if (!emailMarketingEligible(contact)) {
         enr.status = "cancelled";
         await enr.save();
         continue;

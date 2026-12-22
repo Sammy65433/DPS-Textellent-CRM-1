@@ -74,7 +74,15 @@ function CampaignList({
                                                 </span>
                                             </td>
                                             <td className="jat-num">
-                                                {campaign.contactIds?.length || 0}
+                                                <div className="jat-cell-main">
+                                                    <strong>{campaign.contactIds?.length || 0}</strong>
+                                                    {campaign.sendStats && (
+                                                        <span className="jat-sub">
+                                                            sent {campaign.sendStats.sms?.sent || 0} • delivered {campaign.sendStats.sms?.delivered || 0} • failed {campaign.sendStats.sms?.failed || 0} • skipped {campaign.sendStats.sms?.skipped || 0}
+                                                            {campaign.sendStats.sms?.retries ? ` • retries ${campaign.sendStats.sms.retries}` : ""}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="jat-date">
                                                 {campaign.scheduledAt

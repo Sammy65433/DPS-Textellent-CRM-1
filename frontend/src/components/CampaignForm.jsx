@@ -143,6 +143,10 @@ function CampaignForm({
                 </Badge>
             </Card.Header>
 
+            <div className="px-3 pt-2 small text-muted">
+                Only selected contacts with recorded SMS/email consent and no opt-out will receive this campaign.
+            </div>
+
             <Card.Body>
                 <Form onSubmit={(e) => { setSubmitAttempted(true); onCreateCampaign(e); }}>
                     <Form.Control

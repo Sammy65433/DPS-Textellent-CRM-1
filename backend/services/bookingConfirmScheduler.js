@@ -1,9 +1,10 @@
 import BookingConfirmation from "../models/BookingConfirmation.js";
 import Contact from "../models/Contact.js";
 import EmailMessage from "../models/EmailMessage.js";
-import Message from "../models/Message.js";
 import { Resend } from "resend";
-import { sendSms, withTextOnlyNotice } from "./twilioService.js";
+import { withTextOnlyNotice } from "./twilioService.js";
+import { sendTrackedSms } from "./trackedSms.js";
+import { isSmsSuppressed } from "./smsSuppression.js";
 import { fetchAllAppointments } from "./visitStats.js";
 import { logAudit } from "./auditLog.js";
 
@@ -133,14 +134,20 @@ function buildEmail({ firstName, service, dateStr, time, visitFormat, preparer }
 
 async function sendConfirmation(appt) {
   const key = apptKey(appt);
-  const canSms = hasSmsProvider() && !!appt.phone && !CANCELLED.has(String(appt.status || "").toLowerCase());
-  const canEmail = hasEmailProvider() && !!appt.email;
+  const contact = await findMatchingContact(appt);
+  const smsSuppressed = appt.phone ? await isSmsSuppressed(appt.phone) : false;
+  const canSms =
+    hasSmsProvider() &&
+    !!appt.phone &&
+    !CANCELLED.has(String(appt.status || "").toLowerCase()) &&
+    !smsSuppressed &&
+    !contact?.smsOptedOutAt;
+  const canEmail = hasEmailProvider() && !!appt.email && !contact?.emailOptedOutAt;
   if (!canSms && !canEmail) {
     await BookingConfirmation.create({ userId: DPS_SCOPE, appointmentId: key });
     return { key, sent: false, reason: "no reachable channel" };
   }
 
-  const contact = await findMatchingContact(appt);
   const firstName =
     contact?.firstName || String(appt.first_name || "").trim() || "there";
   const service = String(appt.service || "").trim();
@@ -155,22 +162,18 @@ async function sendConfirmation(appt) {
   if (canSms) {
     const body = withTextOnlyNotice(buildSms({ firstName, service, dateStr, time, visitFormat }));
     try {
-      const twilioMessage = await sendSms(appt.phone, body);
-      record.smsSent = true;
-      delivered = true;
-      if (contact) {
-        await Message.create({
-          userId: DPS_SCOPE,
-          contactId: contact._id,
-          toPhone: contact.phone || appt.phone,
-          fromPhone: process.env.TWILIO_PHONE_NUMBER || "",
-          body,
-          direction: "outbound",
-          status: twilioMessage.status || "sent",
-          twilioSid: twilioMessage.sid,
-        });
+      const result = await sendTrackedSms({
+        toPhone: appt.phone,
+        body,
+        contactId: contact?._id ?? null,
+        source: "booking_confirmation",
+        retryable: false,
+      });
+      if (result.ok) {
+        record.smsSent = true;
+        delivered = true;
+        console.log("Booking confirmation SMS sent for", key);
       }
-      console.log("Booking confirmation SMS sent for", key);
     } catch (error) {
       console.error("Booking confirmation SMS failed for", key, error?.message || error);
     }

@@ -78,6 +78,29 @@ export async function importContacts(csv) {
   );
 }
 
+export async function fetchSmsSuppressions() {
+  return apiResponse(await fetch(`${API}/api/sms-suppressions`, { headers: staffHeaders() }));
+}
+
+export async function createSmsSuppression(phone) {
+  return apiResponse(
+    await fetch(`${API}/api/sms-suppressions`, {
+      method: "POST",
+      headers: staffHeaders(true),
+      body: JSON.stringify({ phone }),
+    })
+  );
+}
+
+export async function deleteSmsSuppression(id) {
+  return apiResponse(
+    await fetch(`${API}/api/sms-suppressions/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: staffHeaders(),
+    })
+  );
+}
+
 export async function fetchContactLists() {
   return apiResponse(await fetch(`${API}/api/contact-lists`, { headers: staffHeaders() }));
 }

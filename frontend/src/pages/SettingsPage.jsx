@@ -1,6 +1,12 @@
+import { useEffect, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import PageHeader from "../components/PageHeader";
-import { Form } from "react-bootstrap";
+import { Alert, Button, Card, Form } from "react-bootstrap";
+import {
+    createSmsSuppression,
+    deleteSmsSuppression,
+    fetchSmsSuppressions,
+} from "../api/api";
 
 const BACKDROPS = [
     { value: "default", label: "Default", swatch: "linear-gradient(135deg,#0f5c54,#146d73)" },
@@ -16,6 +22,122 @@ const BACKDROPS = [
     { value: "autumn", label: "Autumn", swatch: "linear-gradient(135deg,#4a2208,#ea580c)" },
     { value: "custom", label: "Custom photo", swatch: "linear-gradient(135deg,#334155,#94a3b8)" },
 ];
+
+function formatPhone(phone) {
+    const digits = String(phone || "").replace(/\D/g, "");
+    if (digits.length === 11 && digits.startsWith("1")) {
+        return `+1 (${digits.slice(1, 4)}) ${digits.slice(4, 7)}-${digits.slice(7)}`;
+    }
+    if (digits.length === 10) {
+        return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+    }
+    return phone || "—";
+}
+
+function SmsSuppressionCard() {
+    const [suppressions, setSuppressions] = useState([]);
+    const [phone, setPhone] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    async function load() {
+        setLoading(true);
+        setError("");
+        try {
+            const data = await fetchSmsSuppressions();
+            setSuppressions(Array.isArray(data) ? data : []);
+        } catch (err) {
+            setError(err.message || "Could not load SMS suppressions.");
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    useEffect(() => {
+        let cancelled = false;
+        fetchSmsSuppressions()
+            .then((data) => {
+                if (!cancelled) setSuppressions(Array.isArray(data) ? data : []);
+            })
+            .catch((err) => {
+                if (!cancelled) setError(err.message || "Could not load SMS suppressions.");
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    async function addSuppression(event) {
+        event.preventDefault();
+        if (!phone.trim()) return;
+        setError("");
+        try {
+            await createSmsSuppression(phone);
+            setPhone("");
+            await load();
+        } catch (err) {
+            setError(err.message || "Could not add suppression.");
+        }
+    }
+
+    async function removeSuppression(id) {
+        setError("");
+        try {
+            await deleteSmsSuppression(id);
+            setSuppressions((prev) => prev.filter((item) => item._id !== id));
+        } catch (err) {
+            setError(err.message || "Could not remove suppression.");
+        }
+    }
+
+    return (
+        <Card className="crm-card border-0 p-4 mt-4">
+            <h5>SMS Suppression List</h5>
+            <p className="text-muted small">
+                Phone numbers that texted STOP or were manually suppressed. Campaigns,
+                drip messages, birthday/win-back SMS, and auto-replies skip these numbers.
+            </p>
+            {error && <Alert variant="danger" className="py-2">{error}</Alert>}
+            <Form onSubmit={addSuppression} className="d-flex gap-2 mb-3">
+                <Form.Control
+                    placeholder="Phone number to suppress"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                />
+                <Button type="submit" variant="dark">Add</Button>
+            </Form>
+            <Form.Text className="text-muted d-block mb-3">
+                Removing a suppression does not restore contact consent by itself — the contact must opt back in (for example by texting START) or have consent re-recorded on the contact record.
+            </Form.Text>
+            {loading ? (
+                <p className="text-muted small">Loading…</p>
+            ) : suppressions.length === 0 ? (
+                <p className="text-muted small">No suppressed numbers.</p>
+            ) : (
+                <div className="d-flex flex-column gap-2">
+                    {suppressions.map((item) => (
+                        <div key={item._id} className="d-flex justify-content-between align-items-center border rounded px-3 py-2">
+                            <div>
+                                <div className="fw-semibold">{formatPhone(item.phone)}</div>
+                                <small className="text-muted">
+                                    {item.source || "twilio_keyword"}
+                                    {item.keyword ? ` • ${item.keyword}` : ""}
+                                    {item.optedOutAt ? ` • ${new Date(item.optedOutAt).toLocaleDateString()}` : ""}
+                                </small>
+                            </div>
+                            <Button size="sm" variant="outline-danger" onClick={() => removeSuppression(item._id)}>
+                                Remove
+                            </Button>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </Card>
+    );
+}
 
 function SettingsPage({ theme, onToggleTheme, backdrop, onBackdropChange }) {
     return (
@@ -56,6 +178,7 @@ function SettingsPage({ theme, onToggleTheme, backdrop, onBackdropChange }) {
                     "Custom photo" uses any image from the Media Library — click Wallpaper on a file there to set it.
                 </Form.Text>
             </div>
+            <SmsSuppressionCard />
         </AppLayout>
     );
 }

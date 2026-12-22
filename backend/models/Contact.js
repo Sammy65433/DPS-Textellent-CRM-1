@@ -25,6 +25,14 @@ const contactSchema = new mongoose.Schema(
     },
     tags: { type: String, trim: true, maxlength: 500 },
     notes: { type: String, trim: true, default: "", maxlength: 5000 },
+    smsMarketingConsent: { type: Boolean, default: false },
+    smsConsentSource: { type: String, trim: true, default: "", maxlength: 100 },
+    smsConsentAt: { type: Date, default: null },
+    smsOptedOutAt: { type: Date, default: null },
+    emailMarketingConsent: { type: Boolean, default: false },
+    emailConsentSource: { type: String, trim: true, default: "", maxlength: 100 },
+    emailConsentAt: { type: Date, default: null },
+    emailOptedOutAt: { type: Date, default: null },
     customFields: { type: mongoose.Schema.Types.Mixed, default: {} },
     birthday: { type: Date, default: null },
     lastBirthdaySentDate: { type: String, default: null },
@@ -50,5 +58,6 @@ contactSchema.index(
 
 contactSchema.index({ userId: 1, createdAt: -1 });
 contactSchema.index({ userId: 1, email: 1 });
+contactSchema.index({ userId: 1, phone: 1 });
 
 export default mongoose.model("Contact", contactSchema);
