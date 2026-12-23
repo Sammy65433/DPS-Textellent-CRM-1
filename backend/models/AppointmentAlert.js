@@ -3,7 +3,11 @@ import mongoose from "mongoose";
 const appointmentAlertSchema = new mongoose.Schema(
   {
     appointmentKey: { type: String, required: true, trim: true },
-    kind: { type: String, required: true, enum: ["30m", "5m", "manual"] },
+    kind: {
+      type: String,
+      required: true,
+      enum: ["30m", "5m", "manual", "client-reminder"],
+    },
     appointmentId: { type: String, default: null },
     preparer: { type: String, default: "", trim: true },
     toPhone: { type: String, default: "", trim: true },

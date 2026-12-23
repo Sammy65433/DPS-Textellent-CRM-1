@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppLayout from "./AppLayout";
 import PrepBrief from "./PrepBrief";
-import { resolvePreparerName } from "../utils/preparers";
+import { PREPARER_DIRECTORY, resolvePreparerName } from "../utils/preparers";
+import { todayInNY } from "../utils/appointmentTime";
 import {
     FaCalendarAlt,
     FaClock,
@@ -1039,7 +1040,7 @@ async function sendAccountLinkInvitation(appointment) {
                     </button>
                 )}
 
-                {canViewAll && (
+                {canViewAll && PREPARER_DIRECTORY[appointment.tax_preparer]?.phone && (
                     <button
                         type="button"
                         disabled={alertingId === appointment.id}
@@ -1106,6 +1107,56 @@ async function sendAccountLinkInvitation(appointment) {
                         {showBookingForm ? "Hide booking form" : "Book appointment"}
                     </button>
                 </div>
+
+                {(() => {
+                    const todayKey = todayInNY();
+                    const todaysAppointments = allActiveAppointments
+                        .filter((a) => String(a.appointment_date || "") === todayKey)
+                        .sort((a, b) => appointmentTimestamp(a).localeCompare(appointmentTimestamp(b)));
+                    if (!todaysAppointments.length) return null;
+                    return (
+                        <section className="booking-panel booking-alerts-panel" aria-label="Today's appointment alerts">
+                            <div className="booking-alerts-heading">
+                                <h2>Today's appointment alerts</h2>
+                                <span className="booking-alerts-count">{todaysAppointments.length}</span>
+                            </div>
+                            <p className="booking-muted small">
+                                Upcoming visits today. Use <strong>Text preparer</strong> to send an alert by SMS.
+                            </p>
+                            <div className="booking-alerts-list">
+                                {todaysAppointments.map((appointment) => (
+                                    <div key={appointment.id} className="booking-alert-row">
+                                        <div className="booking-alert-info">
+                                            <strong>{appointment.appointment_time}</strong>
+                                            <span>
+                                                {appointment.first_name} {appointment.last_name}
+                                                {" · "}{appointment.service}
+                                            </span>
+                                            <span className="booking-muted small">{appointment.tax_preparer}</span>
+                                        </div>
+                                        {canViewAll && PREPARER_DIRECTORY[appointment.tax_preparer]?.phone && (
+                                            <button
+                                                type="button"
+                                                className="booking-alert-send"
+                                                disabled={alertingId === appointment.id}
+                                                onClick={() => sendAppointmentAlert(appointment)}
+                                            >
+                                                {alertingId === appointment.id
+                                                    ? "Sending..."
+                                                    : `Text ${appointment.tax_preparer || "preparer"}`}
+                                            </button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                            {(contactMessage || contactError) && (
+                                <p className={contactError ? "booking-status error" : "booking-status"} role="status">
+                                    {contactError || contactMessage}
+                                </p>
+                            )}
+                        </section>
+                    );
+                })()}
 
                 <div className={`booking-workspace${showBookingForm ? "" : " booking-workspace-form-closed"}`}>
                     <section

@@ -1803,3 +1803,87 @@
   border-color: #0f766e;
   color: #fff;
 }
+
+/* ---- Today's appointment alerts panel ---- */
+.booking-alerts-panel {
+  margin-bottom: 20px;
+  border: 1px solid #b8d0c9;
+  border-left: 5px solid #0f5c54;
+}
+
+.booking-alerts-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.booking-alerts-heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.booking-alerts-count {
+  background: #0f5c54;
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.booking-alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.booking-alert-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid #e2e8e6;
+  border-radius: 10px;
+  background: #f8fafb;
+}
+
+.booking-alert-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+
+.booking-alert-send {
+  border: none;
+  background: linear-gradient(135deg, #0f5c54, #146d73);
+  color: #fff;
+  border-radius: 9px;
+  padding: 9px 16px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.booking-alert-send:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.booking-alert-send:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] .booking-alerts-panel {
+  border-color: #334155;
+  border-left-color: #5eead4;
+}
+
+[data-theme="dark"] .booking-alert-row {
+  background: #1a2432;
+  border-color: #334155;
+}
