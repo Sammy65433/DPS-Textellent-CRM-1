@@ -1678,3 +1678,128 @@
     background: #e6f6f0;
     border-color: #0f5c54;
 }
+
+/* ---- Appointment flash alerts ---- */
+.appt-flash-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  padding: 16px;
+}
+
+.appt-flash-card {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  animation: appt-flash-pulse 1.2s ease-in-out infinite;
+}
+
+.appt-flash-card.urgent {
+  border: 3px solid #dc2626;
+  animation: appt-flash-pulse-urgent 0.8s ease-in-out infinite;
+}
+
+@keyframes appt-flash-pulse {
+  0%, 100% { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(15, 92, 84, 0.45); }
+  50% { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 14px rgba(15, 92, 84, 0); }
+}
+
+@keyframes appt-flash-pulse-urgent {
+  0%, 100% { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(220, 38, 38, 0.5); }
+  50% { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 16px rgba(220, 38, 38, 0); }
+}
+
+.appt-flash-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+  color: #0f5c54;
+  margin-bottom: 10px;
+}
+
+.appt-flash-card.urgent .appt-flash-header {
+  color: #dc2626;
+}
+
+.appt-flash-icon {
+  font-size: 1.2rem;
+}
+
+.appt-flash-body {
+  font-size: 0.95rem;
+  color: #18312d;
+  margin-bottom: 12px;
+}
+
+.appt-flash-meta {
+  color: #6b7280;
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+.appt-flash-error {
+  color: #dc2626;
+  font-size: 0.82rem;
+  margin-bottom: 8px;
+}
+
+.appt-flash-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.appt-flash-btn {
+  border: 1px solid #b8d0c9;
+  background: #fff;
+  color: #164f47;
+  border-radius: 9px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.appt-flash-btn-primary {
+  background: #0f5c54;
+  border-color: #0f5c54;
+  color: #fff;
+}
+
+.appt-flash-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] .appt-flash-card {
+  background: #172638;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .appt-flash-body {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .appt-flash-meta {
+  color: #a8b7c9;
+}
+
+[data-theme="dark"] .appt-flash-btn {
+  background: #203247;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .appt-flash-btn-primary {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #fff;
+}

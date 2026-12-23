@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import AppLayout from "./AppLayout";
 import PrepBrief from "./PrepBrief";
+import { resolvePreparerName } from "../utils/preparers";
 import {
     FaCalendarAlt,
     FaClock,
@@ -267,7 +268,7 @@ export default function Booking({ theme, onToggleTheme }) {
         try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; }
     })();
     const canViewAll = ["admin", "secretary"].includes(currentUser?.role);
-    const myPreparer = canViewAll ? null : (currentUser?.name || `${currentUser?.firstName || ""} ${currentUser?.lastName || ""}`.trim());
+    const myPreparer = canViewAll ? null : resolvePreparerName(currentUser);
 
     useEffect(() => {
         if (myPreparer && !preparer) setPreparer(myPreparer);
@@ -290,6 +291,7 @@ export default function Booking({ theme, onToggleTheme }) {
 
     const [cancellingId, setCancellingId] = useState(null);
     const [confirmingId, setConfirmingId] = useState(null);
+    const [alertingId, setAlertingId] = useState(null);
     const [cancelMessage, setCancelMessage] = useState("");
     const [cancelError, setCancelError] = useState("");
 
@@ -935,6 +937,39 @@ async function sendAccountLinkInvitation(appointment) {
   }
 }
 
+    async function sendAppointmentAlert(appointment) {
+        setAlertingId(appointment.id);
+        setContactMessage("");
+        setContactError("");
+        try {
+            const response = await fetch(
+                `${CRM_API_URL}/api/staff/appointments/${appointment.id}/alert`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${localStorage.getItem("token")}`,
+                    },
+                    body: JSON.stringify({
+                        appointment_date: appointment.appointment_date,
+                        appointment_time: appointment.appointment_time,
+                        tax_preparer: appointment.tax_preparer,
+                        first_name: appointment.first_name,
+                        last_name: appointment.last_name,
+                        service: appointment.service,
+                    }),
+                }
+            );
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.message || "Could not send alert.");
+            setContactMessage(data.message || "Alert sent to preparer.");
+        } catch (error) {
+            setContactError(error.message || "Could not send alert.");
+        } finally {
+            setAlertingId(null);
+        }
+    }
+
     function openCampaignDraft(appointmentIds) {
         navigate("/campaigns", { state: { appointmentIds } });
     }
@@ -1001,6 +1036,16 @@ async function sendAccountLinkInvitation(appointment) {
                         {invitingId === appointment.id
                             ? "Sending invitation..."
                             : "Send Account-Link Invitation"}
+                    </button>
+                )}
+
+                {canViewAll && (
+                    <button
+                        type="button"
+                        disabled={alertingId === appointment.id}
+                        onClick={() => sendAppointmentAlert(appointment)}
+                    >
+                        {alertingId === appointment.id ? "Alerting..." : "Send Alert"}
                     </button>
                 )}
 

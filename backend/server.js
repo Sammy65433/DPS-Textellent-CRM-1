@@ -28,6 +28,7 @@ import AuditLog from "./models/AuditLog.js";
 import Contact from "./models/Contact.js";
 import { startCampaignScheduler } from "./services/campaignScheduler.js";
 import { startBirthdayScheduler, runBirthdayTick } from "./services/birthdayScheduler.js";
+import { startAppointmentAlertScheduler, sendPreparerAlert } from "./services/appointmentAlerts.js";
 import { inviteStaff, listStaff, setStaffActive } from "./controllers/staffController.js";
 import {
   requireAuth,
@@ -85,6 +86,7 @@ if (process.env.CRM_DISABLE_SCHEDULERS !== "true") {
   startWinBackScheduler();
   startBookingConfirmScheduler();
   startSmsRetryScheduler();
+  startAppointmentAlertScheduler();
   setInterval(() => { processDripEnrollments(); }, 60 * 1000);
 }
 
@@ -180,6 +182,53 @@ app.post(
   }
 );
 
+
+// Manual appointment alert: staff can text the assigned preparer on demand.
+app.post(
+  "/api/staff/appointments/:id/alert",
+  requireAuth,
+  requireStaff,
+  async (req, res) => {
+    const { id } = req.params;
+    const {
+      appointment_date,
+      appointment_time,
+      tax_preparer,
+      first_name,
+      last_name,
+      service,
+    } = req.body || {};
+
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(String(appointment_date || "")) ||
+      !appointment_time ||
+      !tax_preparer
+    ) {
+      return res.status(400).json({
+        message: "Appointment date, time, and preparer are required.",
+      });
+    }
+
+    const result = await sendPreparerAlert(
+      {
+        id,
+        appointment_date,
+        appointment_time,
+        tax_preparer,
+        first_name,
+        last_name,
+        service,
+      },
+      "manual"
+    );
+
+    if (!result.ok) {
+      return res.status(502).json({ message: result.reason || "Could not send alert." });
+    }
+
+    return res.json({ message: `Alert sent to ${tax_preparer}.` });
+  }
+);
 
 app.use("/api/internal/contact-links", internalContactLinkRoutes);
 
