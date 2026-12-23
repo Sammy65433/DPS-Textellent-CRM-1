@@ -1,0 +1,130 @@
+/* ---- Team Chat (internal staff IM) ---- */
+.team-chat-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.team-chat-user:hover {
+  background: rgba(15, 92, 84, 0.08);
+}
+
+.team-chat-user.active {
+  background: rgba(15, 92, 84, 0.14);
+}
+
+.team-chat-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.team-chat-user-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-chat-user-role {
+  font-size: 0.75rem;
+  color: #6b7280;
+  text-transform: capitalize;
+}
+
+.min-width-0 {
+  min-width: 0;
+}
+
+.team-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f8fafb;
+}
+
+.team-chat-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 78%;
+}
+
+.team-chat-msg.mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.team-chat-msg.theirs {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.team-chat-msg-sender {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #0f5c54;
+  margin-bottom: 2px;
+  padding-left: 4px;
+}
+
+.team-chat-bubble {
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.team-chat-msg.mine .team-chat-bubble {
+  background: #0f5c54;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.team-chat-msg.theirs .team-chat-bubble {
+  background: #fff;
+  color: #18312d;
+  border: 1px solid #e2e8e6;
+  border-bottom-left-radius: 4px;
+}
+
+.team-chat-msg-time {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  margin-top: 3px;
+  padding: 0 4px;
+}
+
+[data-theme="dark"] .team-chat-messages {
+  background: #101827;
+}
+
+[data-theme="dark"] .team-chat-msg.theirs .team-chat-bubble {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .team-chat-user-role {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .team-chat-msg-sender {
+  color: #5eead4;
+}

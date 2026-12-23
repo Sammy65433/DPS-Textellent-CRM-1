@@ -493,6 +493,18 @@ button.logout-btn {
   text-overflow: ellipsis;
 }
 
+.sidebar-nav-badge {
+  margin-left: auto;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 7px;
+  min-width: 18px;
+  text-align: center;
+}
+
 .crm-sidebar__footer {
   padding: 0.75rem;
   border-top: 1px solid rgba(255, 255, 255, 0.15);

@@ -17,6 +17,7 @@ import aiRoutes from "./routes/aiRoutes.js";
 import emailRoutes from "./routes/emails.js";
 import authRoutes from "./routes/authRoutes.js";
 import internalContactLinkRoutes from "./routes/internalContactLinkRoutes.js";
+import internalChatRoutes from "./routes/internalChat.js";
 import twilioVoiceRoutes from "./routes/twilioVoice.js";
 import paymentRoutes from "./routes/payments.js";
 import { startWinBackScheduler } from "./services/winBackScheduler.js";
@@ -265,6 +266,7 @@ app.get(
 );
 
 app.use("/api/internal/contact-links", internalContactLinkRoutes);
+app.use("/api/internal/chat", internalChatRoutes);
 
 app.get(
   "/api/staff/appointments",

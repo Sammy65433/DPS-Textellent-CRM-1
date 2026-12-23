@@ -20,6 +20,7 @@ import {
   FaQuestionCircle,
   FaClock,
   FaReceipt,
+  FaComments,
 } from "react-icons/fa";
 import ThemeToggle from "./ThemeToggle";
 import AIAssistant from "./AIAssistant";
@@ -66,6 +67,27 @@ function AppLayout({ children, theme, onToggleTheme }) {
       .catch(() => {});
   }, []);
 
+  const [chatUnread, setChatUnread] = useState(0);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    const api = (import.meta.env.VITE_API_URL || "http://localhost:5002").replace(/\/$/, "");
+    const poll = () => {
+      fetch(`${api}/api/internal/chat/unread`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && typeof data.total === "number") setChatUnread(data.total);
+        })
+        .catch(() => {});
+    };
+    poll();
+    const interval = setInterval(poll, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
   const closeMobile = () => setMobileOpen(false);
 
   const handleLogout = () => {
@@ -75,7 +97,7 @@ function AppLayout({ children, theme, onToggleTheme }) {
     navigate("/login");
   };
 
-  const NavItem = ({ to, icon: Icon, label, end }) => (
+  const NavItem = ({ to, icon: Icon, label, end, badge }) => (
     <NavLink
       to={to}
       end={end}
@@ -86,6 +108,9 @@ function AppLayout({ children, theme, onToggleTheme }) {
     >
       <Icon className="sidebar-nav-icon" />
       {sidebarOpen && <span className="sidebar-nav-label">{label}</span>}
+      {badge > 0 && (
+        <span className="sidebar-nav-badge">{badge > 99 ? "99+" : badge}</span>
+      )}
     </NavLink>
   );
 
@@ -109,6 +134,7 @@ function AppLayout({ children, theme, onToggleTheme }) {
         <NavItem to="/dashboard" icon={FaColumns} label="Dashboard" end />
         <NavItem to="/contacts" icon={FaUsers} label="Contacts" />
         <NavItem to="/messages" icon={FaEnvelope} label="Messages" />
+        <NavItem to="/team-chat" icon={FaComments} label="Team Chat" badge={chatUnread} />
         <NavItem to="/templates" icon={FaFileAlt} label="Templates" />
         <NavItem to="/emails" icon={FaEnvelope} label="Emails" />
         <NavItem to="/booking" icon={FaCalendarCheck} label="Booking" />

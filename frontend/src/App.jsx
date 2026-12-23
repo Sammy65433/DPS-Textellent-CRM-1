@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import DashboardPage from "./pages/DashboardPage";
 import ContactsPage from "./pages/ContactsPage";
 import MessagesPage from "./pages/MessagesPage";
+import TeamChatPage from "./pages/TeamChatPage";
 import AddContactPage from "./pages/AddContactPage";
 import TemplatesPage from "./pages/TemplatesPage";
 import CampaignsPage from "./pages/CampaignsPage";
@@ -244,6 +245,18 @@ function App() {
                 onDeleteConversation={handleDeleteConversation}
                 onSelectContact={handleSelectContact}
                 onSaveSummaryToNotes={handleSaveSummaryToNotes}
+              />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/team-chat"
+          element={
+            <ProtectedRoute>
+              <TeamChatPage
+                theme={theme}
+                onToggleTheme={toggleTheme}
               />
             </ProtectedRoute>
           }
