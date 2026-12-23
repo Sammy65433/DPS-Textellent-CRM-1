@@ -5,6 +5,7 @@ import Template from "../models/Template.js";
 import EmailMessage from "../models/EmailMessage.js";
 import { logAudit } from "../services/auditLog.js";
 import { renderPlaceholders } from "../services/placeholders.js";
+import { emailSignatureText } from "../services/clientSignature.js";
 
 const DPS_SCOPE = "user123";
 
@@ -97,12 +98,13 @@ export async function sendEmailMessage(req, res) {
     }
 
     // Send as plain text. Do not insert staff-entered content into HTML.
+    const outboundBody = `${emailBody}${emailSignatureText()}`;
     const resend = new Resend(process.env.RESEND_API_KEY);
     const result = await resend.emails.send({
       from: "DPS CRM <appointments@dpstaxpro.com>",
       to: recipient,
       subject: emailSubject,
-      text: emailBody,
+      text: outboundBody,
     });
 
     if (result.error) {
@@ -115,7 +117,7 @@ export async function sendEmailMessage(req, res) {
       contactId: contact?._id || null,
       toEmail: recipient,
       subject: emailSubject,
-      body: emailBody,
+      body: outboundBody,
       status: "sent",
       resendId: result.data?.id || null,
     });

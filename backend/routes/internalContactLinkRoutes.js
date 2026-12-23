@@ -217,7 +217,7 @@ router.post("/upsert-client", async (req, res) => {
                             <p>To get started, book an appointment for tax preparation, notary, real estate, or any of our services:</p>
                             <p><a href="https://www.dpstaxpro.com/booking" style="display:inline-block;padding:10px 18px;background:#0f5c54;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;">Book an Appointment</a></p>
                             <p>If you have questions, call (973) 327-2340 or reply to this email.</p>
-                            <p>Warmly,<br/>DPS Professional Tax Services<br/>1811 Springfield Ave, Maplewood, NJ</p>
+                            <p>Warmly,<br/>DPS Professional Tax Services<br/>1811 Springfield Ave, Maplewood, NJ 07040</p>
                         </div>
                     `,
                 });

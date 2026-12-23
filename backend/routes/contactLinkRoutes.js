@@ -6,6 +6,7 @@ import { Resend } from "resend";
 import { requireAuth, requireStaff } from "../middleware/authMiddleware.js";
 import Contact from "../models/Contact.js";
 import ContactLink from "../models/ContactLink.js";
+import { emailSignatureHtml } from "../services/clientSignature.js";
 
 const router = Router();
 const CONTACT_SCOPE = "user123";
@@ -93,6 +94,7 @@ router.post("/:contactId/request", async (req, res) => {
         <p><a href="${link}">Connect my account</a></p>
         <p>This invitation expires in 15 minutes. If you did not expect it,
         contact DPS at (973) 327-2340.</p>
+        ${emailSignatureHtml()}
       `,
     });
 

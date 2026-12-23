@@ -17,6 +17,7 @@ import {
   smsRetryDelayMs,
 } from "../services/smsRetryService.js";
 import { marketingEmailFooter } from "../services/emailCompliance.js";
+import { smsSignature } from "../services/clientSignature.js";
 
 const DPS_SCOPE = "user123";
 const SEND_GAP_MS = 150; // gentle pacing between outbound messages
@@ -111,6 +112,7 @@ async function deliverCampaign(campaign) {
         continue;
       }
 
+      const outboundText = `${text}${smsSignature()}`;
       stats.sms.recipients++;
       const now = new Date();
       const message = await Message.create({
@@ -119,7 +121,7 @@ async function deliverCampaign(campaign) {
         campaignId: campaign._id,
         toPhone: contact.phone,
         fromPhone: process.env.TWILIO_PHONE_NUMBER || "",
-        body: text,
+        body: outboundText,
         direction: "outbound",
         status: "queued",
         source: "campaign",
@@ -138,7 +140,7 @@ async function deliverCampaign(campaign) {
       }
 
       try {
-        const sms = await sendSms(contact.phone, text);
+        const sms = await sendSms(contact.phone, outboundText);
         const acceptedStatus = sms?.status || "sent";
         const terminalFailure = ["failed", "undelivered", "canceled"].includes(acceptedStatus);
         await Message.updateOne(

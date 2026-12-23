@@ -6,6 +6,7 @@ import {
   smsRetryDelayMs,
 } from "./smsRetryService.js";
 import { recordSmsOptOut } from "./smsSuppression.js";
+import { smsSignature } from "./clientSignature.js";
 
 const DPS_SCOPE = "user123";
 const TERMINAL_FAILURE_STATUSES = new Set(["failed", "undelivered", "canceled"]);
@@ -23,13 +24,14 @@ export async function sendTrackedSms({
 }) {
   const now = new Date();
   const maxAttempts = retryable ? 3 : 1;
+  const outboundBody = `${body ?? ""}${smsSignature()}`;
   const message = await Message.create({
     userId: DPS_SCOPE,
     contactId,
     campaignId,
     toPhone,
     fromPhone,
-    body,
+    body: outboundBody,
     direction: "outbound",
     status: "queued",
     source,
@@ -42,7 +44,7 @@ export async function sendTrackedSms({
   });
 
   try {
-    const sms = await sendSms(toPhone, body, mediaUrls);
+    const sms = await sendSms(toPhone, outboundBody, mediaUrls);
     const acceptedStatus = sms?.status || "sent";
     const terminalFailure = TERMINAL_FAILURE_STATUSES.has(acceptedStatus);
 

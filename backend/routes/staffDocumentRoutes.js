@@ -9,6 +9,7 @@ import DocumentShare from "../models/DocumentShare.js";
 import EmailMessage from "../models/EmailMessage.js";
 import Media from "../models/Media.js";
 import { logAudit } from "../services/auditLog.js";
+import { COMPANY_INFO } from "../services/placeholders.js";
 
 const router = Router();
 const CONTACT_SCOPE = "user123";
@@ -422,7 +423,9 @@ router.post("/contacts/:contactId/send-document", async (req, res) => {
       "",
       "If you have any questions, just reply to this email.",
       "",
-      "— DPS Professional Tax Services",
+      `— ${COMPANY_INFO.companyName}`,
+      COMPANY_INFO.companyAddress,
+      COMPANY_INFO.companyPhone,
     ].join("\n");
 
     const resend = new Resend(process.env.RESEND_API_KEY);

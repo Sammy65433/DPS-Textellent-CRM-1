@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import { getPublicBaseUrl } from "./twilioService.js";
+import { COMPANY_INFO } from "./placeholders.js";
+import { DPS_ADDRESS } from "./clientSignature.js";
 
 function unsubscribeSecret() {
   return process.env.UNSUBSCRIBE_SECRET || process.env.JWT_SECRET || "";
@@ -61,8 +63,8 @@ export function marketingEmailFooter(contact) {
   if (!url) return { text: "", html: "", headers: {} };
 
   return {
-    text: `\n\n—\nYou received this email because you opted in to DPS updates. Unsubscribe: ${url}`,
-    html: `<hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0"/><p style="font-size:12px;color:#6b7280">You received this email because you opted in to DPS updates. <a href="${url}">Unsubscribe from marketing emails</a></p>`,
+    text: `\n\n—\n${COMPANY_INFO.companyName}, ${DPS_ADDRESS}\nYou received this email because you opted in to DPS updates. Unsubscribe: ${url}`,
+    html: `<hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0"/><p style="font-size:12px;color:#6b7280">${COMPANY_INFO.companyName}, ${DPS_ADDRESS}<br/>You received this email because you opted in to DPS updates. <a href="${url}">Unsubscribe from marketing emails</a></p>`,
     headers: {
       "List-Unsubscribe": `<${url}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

@@ -2,7 +2,7 @@ export const COMPANY_INFO = {
   companyName: "DPS Professional Tax Services",
   companyPhone: "(973) 327-2340",
   companyEmail: "info@DPStaxpro.com",
-  companyAddress: "1811 Springfield Ave, Maplewood, NJ",
+  companyAddress: "1811 Springfield Ave, Maplewood, NJ 07040",
   companyWebsite: "https://www.dpstaxpro.com",
 };
 
