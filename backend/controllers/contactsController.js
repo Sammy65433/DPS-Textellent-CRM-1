@@ -21,6 +21,23 @@ function validEmail(email) {
   return !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function sanitizeClientNeeds(value) {
+  if (!Array.isArray(value)) return undefined;
+  return value
+    .slice(0, 50)
+    .map((item) => ({
+      label: String(item?.label ?? "").trim().slice(0, 200),
+      done: item?.done === true,
+      doneDate:
+        item?.done === true && DATE_KEY.test(String(item?.doneDate ?? ""))
+          ? String(item.doneDate)
+          : "",
+    }))
+    .filter((item) => item.label);
+}
+
 function contactFields(body = {}) {
   const birthdayRaw = String(body.birthday ?? "").trim();
   let birthday = null;
@@ -38,6 +55,7 @@ function contactFields(body = {}) {
     notes: String(body.notes ?? "").trim(),
     birthday,
     customFields: (body.customFields && typeof body.customFields === "object") ? body.customFields : undefined,
+    clientNeeds: sanitizeClientNeeds(body.clientNeeds),
   };
 }
 
@@ -197,6 +215,7 @@ export async function updateContact(req, res) {
       notes: req.body?.notes ?? existing.notes,
       birthday: req.body?.birthday === undefined ? existing.birthday : req.body.birthday,
       customFields: req.body?.customFields === undefined ? existing.customFields : req.body.customFields,
+      clientNeeds: req.body?.clientNeeds === undefined ? existing.clientNeeds : req.body.clientNeeds,
     };
 
     const fields = contactFields(merged);
@@ -212,6 +231,9 @@ export async function updateContact(req, res) {
     }
     if (req.body?.customFields === undefined) {
       delete update.customFields;
+    }
+    if (update.clientNeeds === undefined) {
+      delete update.clientNeeds;
     }
     Object.assign(update, consentPatch(req.body));
 

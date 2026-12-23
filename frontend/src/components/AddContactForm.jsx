@@ -1,6 +1,21 @@
 import { useEffect, useState } from "react";
 import { Card, Form, Button } from "react-bootstrap";
-import { FaChevronDown, FaChevronUp } from "react-icons/fa";
+import { FaChevronDown, FaChevronUp, FaTimes } from "react-icons/fa";
+
+export const CLIENT_NEED_OPTIONS = [
+    "Client needs follow-up on missing documents",
+    "First-time filer",
+    "Referred by existing client",
+    "Prefers phone contact",
+    "Has complex return - schedule extra time",
+    "Signed up but never booked",
+    "Filed last year - remind to file this year",
+];
+
+function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 function AddContactForm({
     contactForm,
@@ -37,6 +52,31 @@ function AddContactForm({
             delete next[key];
             return { ...prev, customFields: next };
         });
+    }
+
+    const clientNeeds = Array.isArray(contactForm.clientNeeds) ? contactForm.clientNeeds : [];
+    const needLabels = new Set(clientNeeds.map((n) => n.label));
+
+    function addClientNeed(label) {
+        if (needLabels.has(label)) return;
+        setContactForm((prev) => ({
+            ...prev,
+            clientNeeds: [...(Array.isArray(prev.clientNeeds) ? prev.clientNeeds : []), { label, done: false, doneDate: "" }],
+        }));
+    }
+
+    function updateClientNeed(index, patch) {
+        setContactForm((prev) => ({
+            ...prev,
+            clientNeeds: (prev.clientNeeds || []).map((item, i) => (i === index ? { ...item, ...patch } : item)),
+        }));
+    }
+
+    function removeClientNeed(index) {
+        setContactForm((prev) => ({
+            ...prev,
+            clientNeeds: (prev.clientNeeds || []).filter((_, i) => i !== index),
+        }));
     }
 
     return (
@@ -177,25 +217,61 @@ function AddContactForm({
                             setContactForm(prev => ({ ...prev, notes: e.target.value }))
                         }
                     />
-                    <div className="booking-note-suggestions mb-3">
-                        {[
-                            "Client needs follow-up on missing documents",
-                            "First-time filer",
-                            "Referred by existing client",
-                            "Prefers phone contact",
-                            "Has complex return - schedule extra time",
-                            "Signed up but never booked",
-                            "Filed last year - remind to file this year",
-                        ].map((tip) => (
-                            <button
-                                key={tip}
-                                type="button"
-                                className="booking-note-chip"
-                                onClick={() => setContactForm(prev => ({ ...prev, notes: prev.notes ? prev.notes + " " + tip : tip }))}
-                            >
-                                {tip}
-                            </button>
-                        ))}
+                    <div className="mb-3">
+                        <div className="fw-semibold small mb-1">Client needs</div>
+                        <div className="booking-note-suggestions mb-2">
+                            {CLIENT_NEED_OPTIONS.filter((tip) => !needLabels.has(tip)).map((tip) => (
+                                <button
+                                    key={tip}
+                                    type="button"
+                                    className="booking-note-chip"
+                                    onClick={() => addClientNeed(tip)}
+                                >
+                                    + {tip}
+                                </button>
+                            ))}
+                            {CLIENT_NEED_OPTIONS.every((tip) => needLabels.has(tip)) && (
+                                <span className="small text-muted">All common needs added.</span>
+                            )}
+                        </div>
+                        {clientNeeds.length > 0 && (
+                            <div className="client-needs-list">
+                                {clientNeeds.map((need, index) => (
+                                    <div key={`${need.label}-${index}`} className={`client-need-row${need.done ? " done" : ""}`}>
+                                        <Form.Check
+                                            type="checkbox"
+                                            id={`client-need-${index}`}
+                                            checked={!!need.done}
+                                            onChange={(e) =>
+                                                updateClientNeed(index, {
+                                                    done: e.target.checked,
+                                                    doneDate: e.target.checked ? (need.doneDate || todayKey()) : "",
+                                                })
+                                            }
+                                        />
+                                        <span className="client-need-label">{need.label}</span>
+                                        {need.done && (
+                                            <input
+                                                type="date"
+                                                className="client-need-date"
+                                                value={need.doneDate || ""}
+                                                onChange={(e) => updateClientNeed(index, { doneDate: e.target.value })}
+                                                title="Date completed"
+                                            />
+                                        )}
+                                        <Button
+                                            size="sm"
+                                            variant="link"
+                                            className="text-danger p-0 ms-auto"
+                                            onClick={() => removeClientNeed(index)}
+                                            aria-label={`Remove ${need.label}`}
+                                        >
+                                            <FaTimes />
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     <div className="mb-3">

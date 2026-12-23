@@ -25,6 +25,17 @@ const contactSchema = new mongoose.Schema(
     },
     tags: { type: String, trim: true, maxlength: 500 },
     notes: { type: String, trim: true, default: "", maxlength: 5000 },
+    clientNeeds: {
+      type: [
+        {
+          label: { type: String, trim: true, maxlength: 200 },
+          done: { type: Boolean, default: false },
+          doneDate: { type: String, trim: true, maxlength: 10, default: "" },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
     smsMarketingConsent: { type: Boolean, default: false },
     smsConsentSource: { type: String, trim: true, default: "", maxlength: 100 },
     smsConsentAt: { type: Date, default: null },

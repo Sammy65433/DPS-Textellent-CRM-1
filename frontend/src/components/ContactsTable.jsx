@@ -193,6 +193,14 @@ function ContactsTable({
                                                         {consentSummary(contact) && (
                                                             <span className="jat-sub">{consentSummary(contact)}</span>
                                                         )}
+                                                        {(() => {
+                                                            const openNeeds = (contact.clientNeeds || []).filter((n) => !n.done).length;
+                                                            return openNeeds > 0 ? (
+                                                                <span className="jat-sub" style={{ color: "#b45309" }}>
+                                                                    {openNeeds} open need{openNeeds === 1 ? "" : "s"}
+                                                                </span>
+                                                            ) : null;
+                                                        })()}
                                                     </div>
                                                 </td>
                                                 <td>{contact.phone || "—"}</td>

@@ -120,6 +120,7 @@ function App() {
     birthday: "",
     tags: "",
     notes: "",
+    clientNeeds: [],
   });
 
   const [emailForm, setEmailForm] = useState({

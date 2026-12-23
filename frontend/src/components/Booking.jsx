@@ -1852,12 +1852,11 @@ async function sendAccountLinkInvitation(appointment) {
                                             </select>
                                         </label>
 
-                                    {!isRealtyService && (
+                                    {!isRealtyService && canViewAll && (
                                         <label className="booking-filter">
                                             Preparer
                                             <select
                                                 value={preparer}
-                                                disabled={!canViewAll}
                                                 onChange={(event) =>
                                                     setPreparer(event.target.value)
                                                 }
@@ -1870,6 +1869,20 @@ async function sendAccountLinkInvitation(appointment) {
                                                 ))}
                                             </select>
                                         </label>
+                                    )}
+                                    {!isRealtyService && !canViewAll && (
+                                        <div className="booking-filter">
+                                            <span className="booking-filter-label">Preparer</span>
+                                            {PREPARERS.includes(myPreparer) ? (
+                                                <div className="booking-locked-value">
+                                                    {myPreparer}
+                                                </div>
+                                            ) : (
+                                                <p className="booking-filter-note">
+                                                    Your account isn&apos;t linked to a preparer — ask an admin to update your staff profile before booking.
+                                                </p>
+                                            )}
+                                        </div>
                                     )}
                                     {isRealtyService && (
                                         <p className="booking-filter-note">

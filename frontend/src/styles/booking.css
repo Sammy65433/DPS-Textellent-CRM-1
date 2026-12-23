@@ -343,6 +343,24 @@
   font: inherit;
 }
 
+.booking-filter-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.booking-locked-value {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px dashed #b8d0c9;
+  border-radius: 9px;
+  background: #f4f8f7;
+  color: #4a6b66;
+  font: inherit;
+  display: flex;
+  align-items: center;
+}
+
 .booking-selection-summary {
   margin: 16px 0 0;
 }
@@ -829,6 +847,12 @@
   border-color: #475569;
   background: #203247;
   color: #f1f5f9;
+}
+
+[data-theme="dark"] .booking-locked-value {
+  border-color: #475569;
+  background: #1a2432;
+  color: #a8b7c9;
 }
 
 [data-theme="dark"] .booking-day-appointments {

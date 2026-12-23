@@ -117,6 +117,27 @@ function ContactSummaryCard({
                             </div>
                         )}
 
+                        {Array.isArray(selectedContact.clientNeeds) && selectedContact.clientNeeds.length > 0 && (
+                            <div className="contact-notes-box mt-2 mb-3">
+                                <div className="fw-semibold d-flex align-items-center gap-2 mb-1">
+                                    <FaStickyNote className="text-primary" />
+                                    Client needs
+                                </div>
+                                <div className="client-needs-list">
+                                    {selectedContact.clientNeeds.map((need, index) => (
+                                        <div key={`${need.label}-${index}`} className={`client-need-row${need.done ? " done" : ""}`}>
+                                            <span className="client-need-label">{need.label}</span>
+                                            {need.done && need.doneDate && (
+                                                <span className="client-need-done-date small text-muted">
+                                                    done {new Date(`${need.doneDate}T12:00:00`).toLocaleDateString()}
+                                                </span>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                         {selectedContact.notes && (
                             <div className="contact-notes-box mt-2 mb-3">
                                 <div
