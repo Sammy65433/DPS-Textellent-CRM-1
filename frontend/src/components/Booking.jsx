@@ -290,9 +290,19 @@ export default function Booking({ theme, onToggleTheme }) {
         }
     }, [day]);
 
+    useEffect(() => {
+        if (showBookingForm && window.innerWidth <= 1050) {
+            requestAnimationFrame(() => {
+                sidePanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+        }
+    }, [showBookingForm]);
+
     const [cancellingId, setCancellingId] = useState(null);
     const [confirmingId, setConfirmingId] = useState(null);
     const [alertingId, setAlertingId] = useState(null);
+    const [alertDraftId, setAlertDraftId] = useState(null);
+    const [alertMessage, setAlertMessage] = useState("");
     const [cancelMessage, setCancelMessage] = useState("");
     const [cancelError, setCancelError] = useState("");
 
@@ -938,7 +948,7 @@ async function sendAccountLinkInvitation(appointment) {
   }
 }
 
-    async function sendAppointmentAlert(appointment) {
+    async function sendAppointmentAlert(appointment, message = "") {
         setAlertingId(appointment.id);
         setContactMessage("");
         setContactError("");
@@ -958,11 +968,16 @@ async function sendAccountLinkInvitation(appointment) {
                         first_name: appointment.first_name,
                         last_name: appointment.last_name,
                         service: appointment.service,
+                        message: message || undefined,
                     }),
                 }
             );
             const data = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(data.message || "Could not send alert.");
+            if (alertDraftId === appointment.id) {
+                setAlertDraftId(null);
+                setAlertMessage("");
+            }
             setContactMessage(data.message || "Alert sent to preparer.");
         } catch (error) {
             setContactError(error.message || "Could not send alert.");
@@ -1044,7 +1059,14 @@ async function sendAccountLinkInvitation(appointment) {
                     <button
                         type="button"
                         disabled={alertingId === appointment.id}
-                        onClick={() => sendAppointmentAlert(appointment)}
+                        onClick={() => {
+                            const message = window.prompt(
+                                `Optional message for ${appointment.tax_preparer} (e.g. client running 15 min late). Leave blank for standard alert.`,
+                                ""
+                            );
+                            if (message === null) return;
+                            sendAppointmentAlert(appointment, message);
+                        }}
                     >
                         {alertingId === appointment.id ? "Alerting..." : "Send Alert"}
                     </button>
@@ -1139,7 +1161,17 @@ async function sendAccountLinkInvitation(appointment) {
                                                 type="button"
                                                 className="booking-alert-send"
                                                 disabled={alertingId === appointment.id}
-                                                onClick={() => sendAppointmentAlert(appointment)}
+                                                onClick={() => {
+                                                    if (alertDraftId === appointment.id) {
+                                                        setAlertDraftId(null);
+                                                        setAlertMessage("");
+                                                    } else {
+                                                        setAlertDraftId(appointment.id);
+                                                        setAlertMessage("");
+                                                        setContactMessage("");
+                                                        setContactError("");
+                                                    }
+                                                }}
                                             >
                                                 {alertingId === appointment.id
                                                     ? "Sending..."
@@ -1148,6 +1180,53 @@ async function sendAccountLinkInvitation(appointment) {
                                         )}
                                     </div>
                                 ))}
+                                {alertDraftId && (() => {
+                                    const draftAppt = todaysAppointments.find((a) => a.id === alertDraftId);
+                                    if (!draftAppt) return null;
+                                    return (
+                                        <div className="booking-alert-draft">
+                                            <label htmlFor="alert-message-input">
+                                                Message for {draftAppt.tax_preparer} (optional — e.g. "client is running 15 min late"):
+                                            </label>
+                                            <div className="booking-alert-draft-row">
+                                                <input
+                                                    id="alert-message-input"
+                                                    type="text"
+                                                    value={alertMessage}
+                                                    maxLength={300}
+                                                    placeholder="Leave blank for standard appointment alert"
+                                                    onChange={(e) => setAlertMessage(e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === "Enter" && !alertingId) {
+                                                            sendAppointmentAlert(draftAppt, alertMessage);
+                                                        } else if (e.key === "Escape") {
+                                                            setAlertDraftId(null);
+                                                            setAlertMessage("");
+                                                        }
+                                                    }}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="booking-alert-send"
+                                                    disabled={alertingId === draftAppt.id}
+                                                    onClick={() => sendAppointmentAlert(draftAppt, alertMessage)}
+                                                >
+                                                    {alertingId === draftAppt.id ? "Sending..." : "Send text"}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="booking-alert-cancel"
+                                                    onClick={() => {
+                                                        setAlertDraftId(null);
+                                                        setAlertMessage("");
+                                                    }}
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })()}
                             </div>
                             {(contactMessage || contactError) && (
                                 <p className={contactError ? "booking-status error" : "booking-status"} role="status">

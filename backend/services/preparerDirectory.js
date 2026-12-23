@@ -30,3 +30,32 @@ export function preparerPhone(name) {
 export function preparerEmail(name) {
   return PREPARER_DIRECTORY[String(name || "").trim()]?.email || null;
 }
+
+const PREPARER_NAMES = Object.keys(PREPARER_DIRECTORY);
+
+// Resolves a CRM user document to the canonical preparer name, matching by
+// account name first, then by account email. Falls back to the raw name.
+export function resolvePreparerForUser(user) {
+  if (!user) return "";
+  const raw = (
+    user.name ||
+    `${user.firstName || ""} ${user.lastName || ""}`.trim()
+  ).trim();
+  if (PREPARER_DIRECTORY[raw]) return raw;
+
+  const lower = raw.toLowerCase();
+  const byName = PREPARER_NAMES.find((name) => name.toLowerCase() === lower);
+  if (byName) return byName;
+
+  const email = String(user.email || "").trim().toLowerCase();
+  if (email) {
+    const byEmail = PREPARER_NAMES.find(
+      (name) =>
+        PREPARER_DIRECTORY[name].email &&
+        PREPARER_DIRECTORY[name].email.toLowerCase() === email
+    );
+    if (byEmail) return byEmail;
+  }
+
+  return raw;
+}

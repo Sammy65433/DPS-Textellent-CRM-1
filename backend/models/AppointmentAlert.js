@@ -11,6 +11,7 @@ const appointmentAlertSchema = new mongoose.Schema(
     appointmentId: { type: String, default: null },
     preparer: { type: String, default: "", trim: true },
     toPhone: { type: String, default: "", trim: true },
+    message: { type: String, default: "", trim: true, maxlength: 500 },
     status: {
       type: String,
       required: true,

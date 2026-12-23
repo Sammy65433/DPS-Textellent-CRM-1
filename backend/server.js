@@ -29,6 +29,8 @@ import Contact from "./models/Contact.js";
 import { startCampaignScheduler } from "./services/campaignScheduler.js";
 import { startBirthdayScheduler, runBirthdayTick } from "./services/birthdayScheduler.js";
 import { startAppointmentAlertScheduler, sendPreparerAlert } from "./services/appointmentAlerts.js";
+import { resolvePreparerForUser } from "./services/preparerDirectory.js";
+import AppointmentAlert from "./models/AppointmentAlert.js";
 import { inviteStaff, listStaff, setStaffActive } from "./controllers/staffController.js";
 import {
   requireAuth,
@@ -197,6 +199,7 @@ app.post(
       first_name,
       last_name,
       service,
+      message,
     } = req.body || {};
 
     if (
@@ -219,7 +222,8 @@ app.post(
         last_name,
         service,
       },
-      "manual"
+      "manual",
+      message
     );
 
     if (!result.ok) {
@@ -227,6 +231,36 @@ app.post(
     }
 
     return res.json({ message: `Alert sent to ${tax_preparer}.` });
+  }
+);
+
+// Recent manual alerts addressed to the signed-in preparer. The CRM polls
+// this so a popup can flash on the preparer's screen when staff send an alert.
+app.get(
+  "/api/staff/appointment-pings",
+  requireAuth,
+  requireStaff,
+  async (req, res) => {
+    try {
+      const preparer = resolvePreparerForUser(req.user);
+      if (!preparer) return res.json([]);
+
+      const since = new Date(Date.now() - 15 * 60 * 1000);
+      const alerts = await AppointmentAlert.find({
+        kind: "manual",
+        status: "sent",
+        preparer,
+        createdAt: { $gte: since },
+      })
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .select("appointmentKey appointmentId preparer message createdAt");
+
+      return res.json(alerts);
+    } catch (error) {
+      console.error("Appointment pings failed:", error?.message || error);
+      return res.status(500).json({ message: "Could not load alerts." });
+    }
   }
 );
 

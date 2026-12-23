@@ -5,8 +5,10 @@ import { resolvePreparerName } from "../utils/preparers";
 
 const CRM_API_URL = import.meta.env.VITE_API_URL;
 const POLL_MS = 60 * 1000;
+const PING_POLL_MS = 30 * 1000;
 const CANCELLED = new Set(["cancelled", "canceled"]);
 const SHOWN_KEY = "dps-appt-flash-shown";
+const PINGS_KEY = "dps-appt-pings-seen";
 
 function currentUser() {
   try {
@@ -16,19 +18,17 @@ function currentUser() {
   }
 }
 
-function loadShown() {
+function loadJson(key, fallback) {
   try {
-    return JSON.parse(sessionStorage.getItem(SHOWN_KEY) || "{}");
+    return JSON.parse(sessionStorage.getItem(key) || JSON.stringify(fallback));
   } catch {
-    return {};
+    return fallback;
   }
 }
 
-function markShown(key) {
-  const shown = loadShown();
-  shown[key] = Date.now();
+function saveJson(key, value) {
   try {
-    sessionStorage.setItem(SHOWN_KEY, JSON.stringify(shown));
+    sessionStorage.setItem(key, JSON.stringify(value));
   } catch {}
 }
 
@@ -36,14 +36,26 @@ function apptKey(appt) {
   return `${appt?._source || "appt"}:${appt?.id ?? appt?._id ?? ""}`;
 }
 
-// Polls upcoming appointments and flashes a popup at the 30-minute and
-// 5-minute marks so staff know a visit is starting soon.
+function authHeaders() {
+  return { Authorization: `Bearer ${localStorage.getItem("token")}` };
+}
+
+// Polls upcoming appointments (auto 30m/5m flash) and staff-sent pings
+// (manual alerts) so preparers get a popup on their screen.
 export default function AppointmentFlashAlert() {
-  const [active, setActive] = useState(null);
+  const [active, setActive] = useState(null); // { type: "appt"|"ping", ... }
+  const [customMessage, setCustomMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
-  const shownRef = useRef(loadShown());
+  const shownRef = useRef(loadJson(SHOWN_KEY, {}));
+  const seenPingsRef = useRef(loadJson(PINGS_KEY, []));
   const inFlightRef = useRef(false);
+
+  const dismiss = useCallback(() => {
+    setSendError("");
+    setCustomMessage("");
+    setActive(null);
+  }, []);
 
   const checkAppointments = useCallback(async () => {
     if (inFlightRef.current || !CRM_API_URL) return;
@@ -53,7 +65,7 @@ export default function AppointmentFlashAlert() {
     inFlightRef.current = true;
     try {
       const response = await fetch(`${CRM_API_URL}/api/staff/appointments`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: authHeaders(),
       });
       if (!response.ok) return;
       const data = await response.json();
@@ -84,11 +96,12 @@ export default function AppointmentFlashAlert() {
 
       candidates.sort((a, b) => a.mins - b.mins);
       const next = candidates[0];
-      if (next && !shownRef.current[next.dedupeKey]) {
+      if (next) {
         shownRef.current[next.dedupeKey] = Date.now();
-        markShown(next.dedupeKey);
+        saveJson(SHOWN_KEY, shownRef.current);
         setSendError("");
-        setActive(next);
+        setCustomMessage("");
+        setActive({ type: "appt", ...next });
       }
     } catch {
       // Polling is best-effort; ignore transient failures.
@@ -97,26 +110,60 @@ export default function AppointmentFlashAlert() {
     }
   }, []);
 
+  const checkPings = useCallback(async () => {
+    if (!CRM_API_URL || !localStorage.getItem("token")) return;
+    try {
+      const response = await fetch(`${CRM_API_URL}/api/staff/appointment-pings`, {
+        headers: authHeaders(),
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!Array.isArray(data) || !data.length) return;
+
+      const unseen = data.filter((ping) => !seenPingsRef.current.includes(String(ping._id)));
+      if (!unseen.length) return;
+
+      // Mark all fetched pings as seen so each only pops once.
+      const ids = data.map((p) => String(p._id));
+      seenPingsRef.current = [...new Set([...seenPingsRef.current, ...ids])].slice(-100);
+      saveJson(PINGS_KEY, seenPingsRef.current);
+
+      setSendError("");
+      setCustomMessage("");
+      setActive({ type: "ping", ping: unseen[0] });
+    } catch {
+      // ignore
+    }
+  }, []);
+
   useEffect(() => {
     checkAppointments();
-    const interval = setInterval(checkAppointments, POLL_MS);
-    return () => clearInterval(interval);
-  }, [checkAppointments]);
+    checkPings();
+    const apptInterval = setInterval(checkAppointments, POLL_MS);
+    const pingInterval = setInterval(checkPings, PING_POLL_MS);
+    return () => {
+      clearInterval(apptInterval);
+      clearInterval(pingInterval);
+    };
+  }, [checkAppointments, checkPings]);
 
   async function sendAlert() {
     if (!active || sending) return;
     setSending(true);
     setSendError("");
     try {
+      const message = customMessage.trim();
+      if (active.type === "ping") {
+        // Ping popups are notifications only — nothing to send back.
+        dismiss();
+        return;
+      }
       const { appt } = active;
       const response = await fetch(
         `${CRM_API_URL}/api/staff/appointments/${appt.id}/alert`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          headers: { "Content-Type": "application/json", ...authHeaders() },
           body: JSON.stringify({
             appointment_date: appt.appointment_date,
             appointment_time: appt.appointment_time,
@@ -124,12 +171,13 @@ export default function AppointmentFlashAlert() {
             first_name: appt.first_name,
             last_name: appt.last_name,
             service: appt.service,
+            message: message || undefined,
           }),
         }
       );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Could not send alert.");
-      setActive(null);
+      dismiss();
     } catch (error) {
       setSendError(error.message || "Could not send alert.");
     } finally {
@@ -139,43 +187,68 @@ export default function AppointmentFlashAlert() {
 
   if (!active) return null;
 
-  const { appt, mins, threshold } = active;
-  const clientName = `${appt.first_name || ""} ${appt.last_name || ""}`.trim() || "A client";
+  const isPing = active.type === "ping";
+  const appt = isPing ? null : active.appt;
+  const ping = isPing ? active.ping : null;
+  const urgent = !isPing && active.threshold === "5m";
+  const clientName = appt
+    ? `${appt.first_name || ""} ${appt.last_name || ""}`.trim() || "A client"
+    : "";
 
   return (
     <div className="appt-flash-overlay" role="alertdialog" aria-live="assertive">
-      <div className={`appt-flash-card${threshold === "5m" ? " urgent" : ""}`}>
+      <div className={`appt-flash-card${urgent ? " urgent" : ""}${isPing ? " ping" : ""}`}>
         <div className="appt-flash-header">
           <FaBell className="appt-flash-icon" />
           <strong>
-            {threshold === "5m" ? "Appointment starting soon!" : "Appointment in 30 minutes"}
+            {isPing
+              ? "Message from the office"
+              : urgent
+                ? "Appointment starting soon!"
+                : "Appointment in 30 minutes"}
           </strong>
         </div>
         <div className="appt-flash-body">
-          <div><strong>{clientName}</strong> — {appt.service || "Appointment"}</div>
-          <div className="appt-flash-meta">
-            {appt.appointment_time} · {appt.tax_preparer}
-          </div>
+          {isPing ? (
+            <>
+              <div>{ping?.message || "Staff sent you an appointment alert."}</div>
+              <div className="appt-flash-meta">
+                For {ping?.preparer} · {ping?.createdAt ? new Date(ping.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : ""}
+              </div>
+            </>
+          ) : (
+            <>
+              <div><strong>{clientName}</strong> — {appt.service || "Appointment"}</div>
+              <div className="appt-flash-meta">
+                {appt.appointment_time} · {appt.tax_preparer}
+              </div>
+            </>
+          )}
         </div>
+        {!isPing && (
+          <input
+            type="text"
+            className="appt-flash-input"
+            placeholder="Optional message (e.g. client running 15 min late)"
+            value={customMessage}
+            maxLength={300}
+            onChange={(e) => setCustomMessage(e.target.value)}
+          />
+        )}
         {sendError && <div className="appt-flash-error">{sendError}</div>}
         <div className="appt-flash-actions">
-          <button
-            type="button"
-            className="appt-flash-btn appt-flash-btn-primary"
-            onClick={sendAlert}
-            disabled={sending}
-          >
-            {sending ? "Sending..." : `Text ${appt.tax_preparer || "preparer"}`}
-          </button>
-          <button
-            type="button"
-            className="appt-flash-btn"
-            onClick={() => {
-              setSendError("");
-              setActive(null);
-            }}
-          >
-            Dismiss
+          {!isPing && (
+            <button
+              type="button"
+              className="appt-flash-btn appt-flash-btn-primary"
+              onClick={sendAlert}
+              disabled={sending}
+            >
+              {sending ? "Sending..." : `Text ${appt.tax_preparer || "preparer"}`}
+            </button>
+          )}
+          <button type="button" className="appt-flash-btn" onClick={dismiss}>
+            {isPing ? "OK" : "Dismiss"}
           </button>
         </div>
       </div>

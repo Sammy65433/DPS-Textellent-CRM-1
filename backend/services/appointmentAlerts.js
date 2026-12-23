@@ -178,7 +178,11 @@ function clientName(appt) {
   return `${String(appt?.first_name || "").trim()} ${String(appt?.last_name || "").trim()}`.trim() || "A client";
 }
 
-function buildAlertBody(appt, kind) {
+function buildAlertBody(appt, kind, customMessage) {
+  const custom = String(customMessage || "").trim().slice(0, 300);
+  if (custom) {
+    return `${custom} — ${COMPANY_LINE}`;
+  }
   const name = clientName(appt);
   const time = String(appt?.appointment_time || "").trim();
   const service = String(appt?.service || "appointment").trim();
@@ -194,16 +198,19 @@ function buildAlertBody(appt, kind) {
 
 // Sends a reminder text to the appointment's preparer and records the attempt.
 // kind: "30m" | "5m" | "manual". Manual sends are never deduped.
-export async function sendPreparerAlert(appt, kind) {
+// customMessage overrides the body text (e.g. "client is running 15 min late").
+export async function sendPreparerAlert(appt, kind, customMessage = "") {
   const key = apptKey(appt);
   const preparer = String(appt?.tax_preparer || appt?.preparer || "").trim();
   const phone = preparerPhone(preparer);
+  const message = String(customMessage || "").trim().slice(0, 300);
   const base = {
     appointmentKey: key,
     kind,
     appointmentId: String(appt?.id ?? appt?._id ?? ""),
     preparer,
     toPhone: phone || "",
+    message,
   };
 
   if (!phone) {
@@ -216,13 +223,13 @@ export async function sendPreparerAlert(appt, kind) {
   }
 
   try {
-    await sendSms(phone, buildAlertBody(appt, kind));
+    await sendSms(phone, buildAlertBody(appt, kind, message));
     await AppointmentAlert.create({ ...base, status: "sent", sentAt: new Date() });
     return { ok: true, to: phone };
   } catch (error) {
-    const message = error?.message || String(error);
-    await AppointmentAlert.create({ ...base, status: "failed", error: message });
-    return { ok: false, reason: message };
+    const errorMessage = error?.message || String(error);
+    await AppointmentAlert.create({ ...base, status: "failed", error: errorMessage });
+    return { ok: false, reason: errorMessage };
   }
 }
 
