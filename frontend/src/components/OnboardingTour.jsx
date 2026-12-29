@@ -13,7 +13,8 @@ const TOURS = {
     { selector: '[data-tour="dashboard-insights"]', title: "📊 AI Revenue Insights", text: "AI reviews your appointments, contacts, campaigns, and emails to surface revenue trends, busy periods, top services, preparer workload balance, and outreach gaps. Each insight includes a priority (high/medium/low) and a recommended action. Click 'Refresh' to re-analyze with the latest data." },
     { selector: '[data-tour="dashboard-messages"]', title: "Front-Page Booking Messages", text: "Messages submitted from the DPS website booking form appear here. Staff can delete them (with a confirmation prompt and audit log). Use the × button or bulk-select checkboxes." },
     { selector: '[data-tour="dashboard-quick-actions"]', title: "Quick Actions", text: "Use this dropdown to quickly navigate to Contacts, Emails, Templates, Campaigns, or Booking. Keeps you one click away from any section." },
-    { selector: null, title: "AI Chat (bottom-right)", text: "Click the robot button (🤖) to open the DPS CRM Assistant. Ask anything: 'How do I send a campaign?', 'Where are uploaded documents?', 'How do I invite staff?'." },
+    { selector: null, title: "AI Chat (bottom-right)", text: "Click the robot button (🤖) to open the DPS CRM Assistant. Ask how to use the CRM ('How do I send a campaign?') — or general questions like tax deadlines and IRS forms; it can search the web for current answers." },
+    { selector: null, title: "Support Chat (bottom-right)", text: "Click the chat bubble above the other buttons to message the developer directly. Your message is emailed to them and you can see replies right in the widget." },
     { selector: null, title: "Onboarding Tour (bottom-right)", text: "Click the ? button (here) anytime to restart this tour on any page. Each page has its own detailed tour." },
     { selector: null, title: "You're all set! 🎉", text: "Explore the sidebar for more pages. Let's move on to Contacts next." },
   ],
@@ -104,6 +105,7 @@ const TOURS = {
     { selector: null, title: "SMS Suppression List", text: "Phone numbers that texted STOP or were manually blocked. Campaigns, drips, birthday/win-back SMS, and auto-replies all skip these numbers. Add a number manually, Remove one, or Export CSV for compliance records (includes each number's opt-out/opt-in history)." },
     { selector: null, title: "Seasonal Backdrop", text: "Pick a background for the whole app: Default, holiday photos (Christmas x2, Valentine's, Memorial Day, July 4th), color themes (Halloween, Winter, Spring, Summer, Autumn), or 'Custom photo'." },
     { selector: null, title: "Custom Photo Wallpaper", text: "To use your own image: go to Media Library, click 'Wallpaper' on any uploaded image. It becomes the app background with a readability overlay that adapts to light/dark mode. Saved on this device." },
+    { selector: null, title: "Developer Support", text: "If something breaks, use 'Message developer' to open the in-app support chat (bottom-right bubble on every page), or email/text the developer directly with the buttons shown." },
     { selector: null, title: "Done! 🎉", text: "Theme toggle (sidebar) switches light/dark; backdrops work with both." },
   ],
   "/media": [
@@ -164,10 +166,11 @@ const TOURS = {
     {
       selector: null,
       title: "Automations overview",
-      text: "Four automation cards — each saves instantly when you change a field. Out-of-office and after-hours reply to inbound texts; birthday and win-back run on the daily scheduler.",
+      text: "Five automation cards — each saves instantly when you change a field. Out-of-office and after-hours reply to inbound texts; birthday and win-back run on the daily scheduler; the AI Receptionist toggle controls the Vapi phone line.",
       bullets: [
         "Out-of-Office uses a start and end date.",
         "After-Hours uses a daily time window (overnight OK, e.g. 5 PM → 9 AM).",
+        "AI Receptionist turns the +1 (908) 487-9934 phone line on/off.",
         "Birthday Greeting uses contact birthday records.",
         "Win-Back re-engages clients who haven't booked in N days.",
       ],
@@ -189,6 +192,16 @@ const TOURS = {
       bullets: [
         "Start Time = when closed replies begin; End Time = when they stop.",
         "Choose channels and write the message. Active switch enables it.",
+      ],
+    },
+    {
+      selector: '[data-tour="automations-receptionist"]',
+      title: "AI Receptionist (Alex) — phone line on/off",
+      text: "Controls the Vapi phone line +1 (908) 487-9934. ON = 'Alex' answers calls, takes messages, and can book real appointments on the spot. OFF = the number switches to an after-hours assistant that takes a message for follow-up.",
+      bullets: [
+        "Every call is logged on the Voice Messages page with transcript, summary, and the caller's message — matched to a contact by phone number.",
+        "Calls that book appointments appear on the Booking calendar immediately.",
+        "The switch shows the live state from Vapi — if it was changed in the Vapi dashboard, the CRM picks it up.",
       ],
     },
     {
@@ -223,10 +236,29 @@ const TOURS = {
       text: "Flip the toggles on, set your windows/messages, and the CRM handles the rest.",
     },
   ],
+  "/voice-messages": [
+    { selector: null, title: "Voice Messages", text: "Every call to the AI receptionist line (+1 908 487-9934) lands here — who called, what they wanted, and the full transcript." },
+    {
+      selector: '[data-tour="voice-filters"]',
+      title: "Search & filter calls",
+      text: "Search across caller name, phone, message, and transcript. Filter to All calls, With messages, Priority/urgent, or Unknown callers — great for finding callers who aren't in your contacts yet.",
+    },
+    {
+      selector: '[data-tour="voice-call-card"]',
+      title: "Call details",
+      text: "Each card shows the caller's phone, matched contact, call duration, outcome, priority flag, the AI-written summary, and the message they left. Expand a card to read the full transcript.",
+      bullets: [
+        "Unknown callers are auto-created as contacts tagged 'phone-message' (or 'urgent' for priority calls).",
+        "Calls the AI booked as appointments also appear on the Booking calendar.",
+        "Turn the line on/off from Automations → AI Receptionist.",
+      ],
+    },
+    { selector: null, title: "Done! 🎉", text: "Missed calls are never lost — check this page at the start of each day." },
+  ],
 };
 
 const DEFAULT_TOUR = [
-  { selector: null, title: "Welcome to DPS CRM 👋", text: "Use the sidebar to navigate. Click the ? button anytime for a guided tour of the current page." },
+  { selector: null, title: "Welcome to DPS CRM 👋", text: "Use the sidebar to navigate. The floating buttons bottom-right are: 🤖 AI assistant (CRM help + web search), 💬 developer support chat, and ? this tour." },
 ];
 
 export default function OnboardingTour() {

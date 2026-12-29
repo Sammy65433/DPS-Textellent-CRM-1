@@ -114,7 +114,7 @@ function VoiceMessagesPage({ theme, onToggleTheme }) {
         subtitle="Calls answered by the AI receptionist — messages, transcripts, and caller details."
       />
 
-      <Card className="mb-3">
+      <Card className="mb-3" data-tour="voice-filters">
         <Card.Body className="d-flex flex-wrap gap-2 align-items-center">
           <div className="d-flex align-items-center gap-2 flex-grow-1" style={{ minWidth: 220 }}>
             <FaSearch className="text-muted" />
@@ -175,7 +175,7 @@ function VoiceMessagesPage({ theme, onToggleTheme }) {
             const open = Boolean(expanded[id]);
             const duration = formatDuration(call.durationSec);
             return (
-              <Card key={id}>
+              <Card key={id} data-tour="voice-call-card">
                 <Card.Body>
                   <div className="d-flex flex-wrap align-items-start justify-content-between gap-2">
                     <div>
