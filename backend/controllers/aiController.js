@@ -533,7 +533,7 @@ Do not include markdown or explanation outside the JSON.`;
 }
 
 export async function smartFollowUps(req, res) {
-  const { contacts, messages = [], emails = [] } = req.body ?? {};
+  const { contacts, messages = [], emails = [], calls = [] } = req.body ?? {};
 
   if (!Array.isArray(contacts) || contacts.length === 0) {
     return res.json({ suggestions: [] });
@@ -548,9 +548,18 @@ export async function smartFollowUps(req, res) {
     const contactSummary = contacts.slice(0, 50).map((c) => {
       const msgs = messages.filter((m) => String(m.contactId?._id || m.contactId) === String(c._id));
       const ems = emails.filter((e) => String(e.contactId?._id || e.contactId) === String(c._id));
+      const clls = calls.filter((cl) => String(cl.contactId?._id || cl.contactId) === String(c._id));
       const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
       const lastEmail = ems.length ? ems[ems.length - 1] : null;
-      const lastActivity = [lastMsg?.createdAt, lastEmail?.createdAt].filter(Boolean).sort().pop();
+      const lastCallAt = clls
+        .map((cl) => cl.createdAt)
+        .filter(Boolean)
+        .sort()
+        .pop();
+      const lastActivity = [lastMsg?.createdAt, lastEmail?.createdAt, lastCallAt]
+        .filter(Boolean)
+        .sort()
+        .pop();
       const daysSince = lastActivity
         ? Math.floor((Date.now() - new Date(lastActivity).getTime()) / 86400000)
         : null;
@@ -566,12 +575,17 @@ export async function smartFollowUps(req, res) {
         daysSinceContact: daysSince,
         msgCount: msgs.length,
         emailCount: ems.length,
+        callCount: clls.length,
+        callsWithMessage: clls.filter((cl) => cl.message).length,
+        priorityCalls: clls.filter((cl) => cl.priority).length,
       };
     });
 
     const prompt = `You are a CRM follow-up advisor for DPS Professional Tax Services. Today is ${now}.
 
 Analyze these contacts and suggest up to 5 follow-up actions. Consider: contacts not contacted in 14+ days, contacts missing email/phone, contacts with no recent activity, contacts tagged as leads, clients who have never scheduled an appointment, clients who have not returned this tax season (no recent bookings), and clients who signed up but never booked. Suggest re-engagement outreach for dormant clients.
+
+Phone calls count as contact too — inbound calls to the AI receptionist appear in callCount. Prioritize callers who left a message (callsWithMessage > 0) or were flagged priority (priorityCalls > 0), especially when the call looks unresolved. A recent call resets daysSinceContact just like a text or email.
 
 Contacts:
 ${JSON.stringify(contactSummary, null, 1)}

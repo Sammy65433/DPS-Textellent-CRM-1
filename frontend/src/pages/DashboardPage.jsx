@@ -20,7 +20,7 @@ import {
     CartesianGrid,
 } from "recharts";
 import { useEffect, useState } from "react";
-import { createContact, createCampaign, getSmartFollowUps, getRevenueInsights, fetchDripCampaigns } from "../api/api";
+import { createContact, createCampaign, getSmartFollowUps, getRevenueInsights, fetchDripCampaigns, fetchVoiceCalls } from "../api/api";
 import { FaCalendarCheck } from "react-icons/fa";
 
 
@@ -77,9 +77,11 @@ const [appointments, setAppointments] = useState([]);
     const [actionStatus, setActionStatus] = useState({});
     const [followUps, setFollowUps] = useState([]);
     const [loadingFollowUps, setLoadingFollowUps] = useState(false);
+    const [calls, setCalls] = useState([]);
 
     useEffect(() => {
         fetchDripCampaigns().then((d) => setDripCampaigns(Array.isArray(d) ? d : [])).catch(() => {});
+        fetchVoiceCalls().then((d) => setCalls(Array.isArray(d) ? d : [])).catch(() => {});
     }, []);
     const [revenueInsights, setRevenueInsights] = useState([]);
     const [loadingInsights, setLoadingInsights] = useState(false);
@@ -192,13 +194,14 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
             contacts,
             messages,
             emails,
+            calls,
             appointments: [],
         })
             .then((data) => setFollowUps(Array.isArray(data?.suggestions) ? data.suggestions : []))
             .catch(() => setFollowUps([]))
             .finally(() => setLoadingFollowUps(false));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [contacts, messages, emails]);
+    }, [contacts, messages, emails, calls]);
 
     useEffect(() => {
         const token = localStorage.getItem("token");
@@ -589,7 +592,7 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
                                 disabled={loadingFollowUps}
                                 onClick={() => {
                                     setLoadingFollowUps(true);
-                                    getSmartFollowUps({ contacts, messages, emails, appointments })
+                                    getSmartFollowUps({ contacts, messages, emails, calls, appointments })
                                         .then((data) => setFollowUps(Array.isArray(data?.suggestions) ? data.suggestions : []))
                                         .catch(() => setFollowUps([]))
                                         .finally(() => setLoadingFollowUps(false));
