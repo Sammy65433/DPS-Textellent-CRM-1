@@ -201,7 +201,9 @@ function SettingsPage({ theme, onToggleTheme, backdrop, onBackdropChange }) {
             <Card className="crm-card border-0 p-4 mt-4">
                 <h5>Developer Support</h5>
                 <p className="text-muted small mb-2">
-                    Something broken or behaving strangely? Reach the developer directly.
+                    Something broken or behaving strangely? Use the chat bubble in the
+                    bottom-right corner of any page to message the developer in-app,
+                    or reach them directly:
                 </p>
                 <div className="d-flex flex-wrap gap-2">
                     <Button

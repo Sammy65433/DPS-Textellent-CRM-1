@@ -171,6 +171,7 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 ### Settings
 - Account and app settings
 - Developer Support card with one-tap email (`mailto:`) and text (`sms:`) links to the developer for reporting issues
+- Floating support chat widget (bottom-right, above the AI assistant button) on every page: staff send messages that are stored in `SupportMessage` and emailed to the developer via Resend; admins see a Staff/Dev toggle and can reply in-thread as the developer; the thread polls every 15s while open
 - Light/Dark Mode toggle in the sidebar footer, with full labels when expanded and an icon-only button when collapsed; theme choice persists across pages and reloads
 
 ### Onboarding Tour

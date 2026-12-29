@@ -10,6 +10,7 @@ import contactListRoutes from "./routes/contactLists.js";
 import mediaRoutes from "./routes/media.js";
 import dripRoutes from "./routes/dripCampaigns.js";
 import autoResponderRoutes from "./routes/autoResponders.js";
+import supportRoutes from "./routes/support.js";
 import { processDripEnrollments } from "./controllers/dripCampaignsController.js";
 import templateRoutes from "./routes/templates.js";
 import campaignRoutes from "./routes/campaigns.js";
@@ -154,6 +155,7 @@ app.use("/api/contact-lists", contactListRoutes);
 app.use("/api/media", mediaRoutes);
 app.use("/api/drip-campaigns", dripRoutes);
 app.use("/api/auto-responders", autoResponderRoutes);
+app.use("/api/support", supportRoutes);
 app.use("/api/staff", staffDocumentRoutes);
 // Public client document downloads — the share token is the credential.
 app.use("/api/shared-documents", sharedDocumentRoutes);

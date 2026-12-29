@@ -27,6 +27,7 @@ import ThemeToggle from "./ThemeToggle";
 import AIAssistant from "./AIAssistant";
 import OnboardingTour from "./OnboardingTour";
 import AppointmentFlashAlert from "./AppointmentFlashAlert";
+import SupportChatWidget from "./SupportChatWidget";
 
 function AppLayout({ children, theme, onToggleTheme }) {
   const navigate = useNavigate();
@@ -230,6 +231,7 @@ function AppLayout({ children, theme, onToggleTheme }) {
       <AIAssistant />
       <OnboardingTour />
       <AppointmentFlashAlert />
+      <SupportChatWidget />
     </>
   );
 }

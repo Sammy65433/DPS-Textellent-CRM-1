@@ -615,3 +615,29 @@ export async function fetchVoiceCalls() {
     await fetch(`${API}/api/twilio/calls`, { headers: staffHeaders() })
   );
 }
+
+export async function fetchSupportMessages() {
+  return apiResponse(
+    await fetch(`${API}/api/support`, { headers: staffHeaders() })
+  );
+}
+
+export async function sendSupportMessage(payload) {
+  return apiResponse(
+    await fetch(`${API}/api/support`, {
+      method: "POST",
+      headers: staffHeaders(true),
+      body: JSON.stringify(payload),
+    })
+  );
+}
+
+export async function sendSupportReply(payload) {
+  return apiResponse(
+    await fetch(`${API}/api/support/reply`, {
+      method: "POST",
+      headers: staffHeaders(true),
+      body: JSON.stringify(payload),
+    })
+  );
+}
