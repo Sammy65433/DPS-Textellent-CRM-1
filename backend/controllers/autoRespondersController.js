@@ -27,15 +27,43 @@ async function setVapiReceptionist(active) {
   }
 }
 
+// Reads which assistant is currently attached to the Vapi phone number so the
+// CRM toggle reflects reality even if it was changed in the Vapi dashboard.
+// Returns null when Vapi isn't configured or the lookup fails.
+async function getVapiReceptionistActive() {
+  const apiKey = process.env.VAPI_API_KEY;
+  const phoneNumberId = process.env.VAPI_PHONE_NUMBER_ID;
+  const onId = process.env.VAPI_ASSISTANT_ON_ID;
+  if (!apiKey || !phoneNumberId || !onId) return null;
+  try {
+    const res = await fetch(`https://api.vapi.ai/phone-number/${phoneNumberId}`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const current = data.assistantId || data.assistant?.id || null;
+    return current === onId;
+  } catch {
+    return null;
+  }
+}
+
 export async function getAutoResponders(_req, res) {
   try {
     const items = await AutoResponder.find({ userId: DPS_SCOPE });
-    // ensure both types exist
+    // ensure all types exist
     const result = [];
     for (const t of TYPES) {
       let item = items.find((i) => i.type === t);
       if (!item) {
         item = await AutoResponder.create({ userId: DPS_SCOPE, type: t });
+      }
+      if (t === "receptionist") {
+        const live = await getVapiReceptionistActive();
+        if (live !== null && live !== item.active) {
+          item.active = live;
+          await item.save();
+        }
       }
       result.push(item);
     }
