@@ -197,7 +197,8 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
             .then((data) => setFollowUps(Array.isArray(data?.suggestions) ? data.suggestions : []))
             .catch(() => setFollowUps([]))
             .finally(() => setLoadingFollowUps(false));
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [contacts, messages, emails]);
 
     useEffect(() => {
         const token = localStorage.getItem("token");
@@ -207,7 +208,8 @@ const activityRows = Object.values(activityByDay).sort((a, b) =>
             .then((data) => setRevenueInsights(Array.isArray(data?.insights) ? data.insights : []))
             .catch(() => setRevenueInsights([]))
             .finally(() => setLoadingInsights(false));
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [appointments, contacts, campaigns, emails]);
 
     const today = new Date();
     const todayKey = [
