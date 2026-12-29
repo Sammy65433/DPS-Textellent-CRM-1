@@ -21,6 +21,7 @@ import {
   FaClock,
   FaReceipt,
   FaComments,
+  FaPhone,
 } from "react-icons/fa";
 import ThemeToggle from "./ThemeToggle";
 import AIAssistant from "./AIAssistant";
@@ -134,6 +135,7 @@ function AppLayout({ children, theme, onToggleTheme }) {
         <NavItem to="/dashboard" icon={FaColumns} label="Dashboard" end />
         <NavItem to="/contacts" icon={FaUsers} label="Contacts" />
         <NavItem to="/messages" icon={FaEnvelope} label="Messages" />
+        <NavItem to="/voice-messages" icon={FaPhone} label="Voice Messages" />
         <NavItem to="/team-chat" icon={FaComments} label="Team Chat" badge={chatUnread} />
         <NavItem to="/templates" icon={FaFileAlt} label="Templates" />
         <NavItem to="/emails" icon={FaEnvelope} label="Emails" />

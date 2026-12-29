@@ -136,6 +136,7 @@ router.get("/calls", requireAuth, requireStaff, async (req, res) => {
     const calls = await CallLog.find(filter)
       .sort({ createdAt: -1 })
       .limit(200)
+      .populate("contactId", "firstName lastName phone email")
       .lean();
     return res.json(calls);
   } catch (error) {

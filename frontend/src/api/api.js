@@ -609,3 +609,9 @@ export async function deletePayment(id) {
     })
   );
 }
+
+export async function fetchVoiceCalls() {
+  return apiResponse(
+    await fetch(`${API}/api/twilio/calls`, { headers: staffHeaders() })
+  );
+}

@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import DashboardPage from "./pages/DashboardPage";
 import ContactsPage from "./pages/ContactsPage";
 import MessagesPage from "./pages/MessagesPage";
+import VoiceMessagesPage from "./pages/VoiceMessagesPage";
 import TeamChatPage from "./pages/TeamChatPage";
 import AddContactPage from "./pages/AddContactPage";
 import TemplatesPage from "./pages/TemplatesPage";
@@ -245,6 +246,18 @@ function App() {
                 onDeleteConversation={handleDeleteConversation}
                 onSelectContact={handleSelectContact}
                 onSaveSummaryToNotes={handleSaveSummaryToNotes}
+              />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/voice-messages"
+          element={
+            <ProtectedRoute>
+              <VoiceMessagesPage
+                theme={theme}
+                onToggleTheme={toggleTheme}
               />
             </ProtectedRoute>
           }
