@@ -545,3 +545,5 @@ Never commit `.env` files, password-reset scripts, JWTs, invitation URLs, appoin
 ## 10. Where to resume
 
 First establish the exact **saved, committed and deployed state** of both repositories, particularly the document scan filter and campaign files. Then resolve only the differences that block the intended non-sensitive-file workflow. Do not reopen the already working customer upload or staff download code without a specific failure.
+
+
