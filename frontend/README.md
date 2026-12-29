@@ -1,4 +1,4 @@
-Right now, the CRM calendar **only shows open slots and lets someone create a booking**. A booking made on the DPS site is saved in Supabase and affects availability, but this page does not yet display the appointment or let its customer change it.
+Rigiht now, the CRM calendar **only shows open slots and lets someone create a booking**. A booking made on the DPS site is saved in Supabase and affects availability, but this page does not yet display the appointment or let its customer change it.
 
 You need two separate views:
 
