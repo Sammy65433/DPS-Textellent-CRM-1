@@ -73,6 +73,19 @@ function normalizeTimeLabel(value) {
   }`;
 }
 
+// Voice calls can't wait on a cold DPS backend: cap each preparer lookup
+// and the whole merge so a tool call always answers inside Vapi's timeout.
+const SLOT_TIMEOUT_MS = 9000;
+const AVAILABILITY_CACHE_TTL_MS = 90 * 1000;
+const availabilityCache = new Map(); // "date|duration" -> { at, slots }
+
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve([]), ms)),
+  ]);
+}
+
 async function availabilityForPreparer(date, preparer, duration) {
   const params = new URLSearchParams({
     date,
@@ -80,7 +93,8 @@ async function availabilityForPreparer(date, preparer, duration) {
     duration_minutes: String(duration),
   });
   const response = await dpsFetch(
-    `${DPS_API_URL}/api/appointments/availability?${params}`
+    `${DPS_API_URL}/api/appointments/availability?${params}`,
+    { timeoutMs: 8000 }
   );
   if (!response.ok) return [];
   const data = await response.json().catch(() => ({}));
@@ -88,13 +102,21 @@ async function availabilityForPreparer(date, preparer, duration) {
 }
 
 // Returns [{ time, preparers: [...] }] sorted chronologically — every slot
-// is open for at least one tax preparer.
+// is open for at least one tax preparer. Cached briefly: callers often ask
+// for the same date twice in one call, and it spares the DPS backend.
 async function mergedAvailability(date, duration) {
+  const cacheKey = `${date}|${duration}`;
+  const cachedEntry = availabilityCache.get(cacheKey);
+  if (cachedEntry && Date.now() - cachedEntry.at < AVAILABILITY_CACHE_TTL_MS) {
+    return cachedEntry.slots;
+  }
+
   const results = await Promise.all(
     TAX_PREPARERS.map(async (preparer) => ({
       preparer,
-      times: await availabilityForPreparer(date, preparer, duration).catch(
-        () => []
+      times: await withTimeout(
+        availabilityForPreparer(date, preparer, duration).catch(() => []),
+        SLOT_TIMEOUT_MS
       ),
     }))
   );
@@ -107,7 +129,7 @@ async function mergedAvailability(date, duration) {
     }
   }
 
-  return [...byTime.entries()]
+  const slots = [...byTime.entries()]
     .map(([time, preparers]) => ({
       time,
       preparers,
@@ -115,6 +137,17 @@ async function mergedAvailability(date, duration) {
     }))
     .sort((a, b) => a.minutes - b.minutes)
     .map(({ time, preparers }) => ({ time, preparers }));
+
+  // Don't cache an all-empty result — that usually means the DPS backend
+  // was asleep, and the next caller deserves a fresh attempt.
+  if (slots.length) {
+    availabilityCache.set(cacheKey, { at: Date.now(), slots });
+    if (availabilityCache.size > 200) {
+      availabilityCache.delete(availabilityCache.keys().next().value);
+    }
+  }
+
+  return slots;
 }
 
 async function findContactByPhone(fromDigits) {
