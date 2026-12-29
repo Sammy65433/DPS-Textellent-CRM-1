@@ -19,6 +19,7 @@ import authRoutes from "./routes/authRoutes.js";
 import internalContactLinkRoutes from "./routes/internalContactLinkRoutes.js";
 import internalChatRoutes from "./routes/internalChat.js";
 import twilioVoiceRoutes from "./routes/twilioVoice.js";
+import vapiWebhookRoutes from "./routes/vapiWebhook.js";
 import paymentRoutes from "./routes/payments.js";
 import { startWinBackScheduler } from "./services/winBackScheduler.js";
 import { startBookingConfirmScheduler } from "./services/bookingConfirmScheduler.js";
@@ -144,6 +145,7 @@ app.post(
 app.use("/api/messages", messageRoutes);
 app.use("/api/sms-suppressions", smsSuppressionRoutes);
 app.use("/api/twilio", twilioVoiceRoutes);
+app.use("/api/vapi", vapiWebhookRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/contacts", contactRoutes);
 app.use("/api/contact-lists", contactListRoutes);

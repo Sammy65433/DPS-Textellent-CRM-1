@@ -32,6 +32,17 @@ const callLogSchema = new mongoose.Schema(
       default: "initiated",
     },
     durationSec: { type: Number, default: null },
+    // Populated by the Vapi voice-agent webhook (end-of-call-report).
+    summary: { type: String, trim: true, default: "", maxlength: 4000 },
+    transcript: { type: String, trim: true, default: "", maxlength: 20000 },
+    message: { type: String, trim: true, default: "", maxlength: 2000 },
+    outcome: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: 50,
+    },
+    priority: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
