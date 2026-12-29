@@ -166,7 +166,8 @@ async function geminiGenerateUncached(
   maxTokens,
   temperature,
   apiKey,
-  tier = "smart"
+  tier = "smart",
+  useSearch = false
 ) {
   const genAI = new GoogleGenerativeAI(apiKey);
   const models = tier === "fast" ? GEMINI_MODELS_FAST : GEMINI_MODELS_SMART;
@@ -174,13 +175,16 @@ async function geminiGenerateUncached(
 
   for (const modelName of models) {
     try {
-      console.log("Gemini request: model=" + modelName);
+      console.log("Gemini request: model=" + modelName + (useSearch ? " +search" : ""));
       const model = genAI.getGenerativeModel({
         model: modelName,
         generationConfig: {
           maxOutputTokens: maxTokens,
           temperature,
         },
+        // Google Search grounding lets the assistant answer general-knowledge
+        // questions (tax deadlines, forms, etc.) with current web info.
+        ...(useSearch ? { tools: [{ googleSearch: {} }] } : {}),
       });
       const result = await model.generateContent(prompt);
       const text = String(result?.response?.text() || "").trim();
@@ -197,7 +201,8 @@ async function geminiGenerateUncached(
   throw lastError || new Error("Gemini returned no text.");
 }
 
-export async function groqGenerate(prompt, maxTokens = 500, temperature = 0.7, tier = "smart") {
+export async function groqGenerate(prompt, maxTokens = 500, temperature = 0.7, tier = "smart", opts = {}) {
+  const useSearch = !!opts.useSearch;
   // Gemini is the primary provider when its key is configured; Groq is the
   // fallback so AI features keep working if Gemini errors or is unavailable.
   const geminiKey = process.env.GEMINI_API_KEY;
@@ -206,11 +211,11 @@ export async function groqGenerate(prompt, maxTokens = 500, temperature = 0.7, t
       prompt,
       maxTokens,
       temperature,
-      `gemini|${geminiKey.slice(0, 8)}|${tier}`
+      `gemini|${geminiKey.slice(0, 8)}|${tier}|search:${useSearch}`
     );
     try {
       const text = await cached(geminiCacheKey, () =>
-        geminiGenerateUncached(prompt, maxTokens, temperature, geminiKey, tier)
+        geminiGenerateUncached(prompt, maxTokens, temperature, geminiKey, tier, useSearch)
       );
       if (text) return text;
     } catch (error) {
@@ -321,6 +326,8 @@ Key features:
 - Mock SMS mode: MOCK_SMS=true logs texts without sending (testing only).
 - Onboarding tour: Each page has a guided tour via the ? button.
 
+You can also answer general questions beyond the CRM — tax deadlines, IRS forms, general business or industry questions — using web search when available. For time-sensitive answers (deadlines, rules, rates), say the answer is based on current web info and may change; recommend verifying with the IRS or a tax professional for anything high-stakes.
+
 When answering, be concise, friendly, and specific. Reference exact page names and button labels. If you don't know something, say so. Never make up features that don't exist.`;
 export async function chatWithAssistant(req, res) {
   const { message, context } = req.body ?? {};
@@ -345,7 +352,9 @@ export async function chatWithAssistant(req, res) {
     const text = await groqGenerate(
       CRM_SYSTEM_PROMPT + contextStr + "\n\nUser question: " + message.trim(),
       500,
-      0.7
+      0.7,
+      "smart",
+      { useSearch: true }
     );
 
     return res.json({ reply: text || "I couldn't generate a response. Please try again." });

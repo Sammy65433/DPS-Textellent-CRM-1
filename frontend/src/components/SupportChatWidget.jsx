@@ -55,7 +55,12 @@ export default function SupportChatWidget() {
         const id = setInterval(() => {
             if (open) load();
         }, POLL_MS);
-        return () => clearInterval(id);
+        const openHandler = () => setOpen(true);
+        window.addEventListener("dps:open-support-chat", openHandler);
+        return () => {
+            clearInterval(id);
+            window.removeEventListener("dps:open-support-chat", openHandler);
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open]);
 

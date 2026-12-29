@@ -1,7 +1,8 @@
 /* Developer support chat widget — floats above the AI assistant FAB */
 .support-widget {
   position: fixed;
-  bottom: 92px;
+  /* stacked above the tour "?" button (bottom:90px) and AI assistant FAB (bottom:24px) */
+  bottom: 142px;
   right: 24px;
   z-index: 1050;
   display: flex;
@@ -122,11 +123,10 @@
 
 @media (max-width: 576px) {
   .support-widget {
-    bottom: 84px;
-    right: 12px;
+    right: 16px;
   }
   .support-widget__panel {
-    width: calc(100vw - 24px);
+    width: calc(100vw - 32px);
   }
 }
 

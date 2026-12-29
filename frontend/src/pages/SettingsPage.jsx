@@ -207,6 +207,13 @@ function SettingsPage({ theme, onToggleTheme, backdrop, onBackdropChange }) {
                 </p>
                 <div className="d-flex flex-wrap gap-2">
                     <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => window.dispatchEvent(new Event("dps:open-support-chat"))}
+                    >
+                        Message developer
+                    </Button>
+                    <Button
                         variant="outline-primary"
                         size="sm"
                         href="mailto:samuelrjacquet@gmail.com?subject=DPS%20CRM%20support%20request"
