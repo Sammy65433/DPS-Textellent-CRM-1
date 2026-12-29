@@ -115,7 +115,7 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - Tax and realty appointments can be imported as real CRM contacts, with server-side appointment verification against the appropriate DPS collection
 - AI Schedule (natural language → auto-fill + auto-book); corrected the auto-book status handling so it no longer calls an undefined state setter
 - Find existing contact + auto-fill client details
-- Block out time (lunch, meetings); blocked time is enforced again by the DPS API at final submission
+- Mark Time Unavailable (bottom of the booking panel, office use only): marks a preparer's slot as unavailable (lunch, meetings) so clients can't book it; unavailable time is enforced again by the DPS API at final submission
 - 15-minute slot increments and dynamic office hours matching the public DPS schedule (tax-season Saturday opens at 10 AM)
 - Public 90- and 120-minute bookings retain valid duration options when edited in the CRM
 - Notes field with suggested note chips
