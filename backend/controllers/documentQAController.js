@@ -15,7 +15,12 @@ const SUPPORTED_MIMES = new Set([
   "image/webp",
   "image/gif",
 ]);
-const GEMINI_MODELS = ["gemini-2.0-flash", "gemini-1.5-flash"];
+const GEMINI_MODELS = [
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-flash-latest",
+  "gemini-2.0-flash",
+];
 
 async function linkedCustomerId(contactId) {
   const contact = await Contact.findOne({

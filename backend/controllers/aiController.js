@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { cached, makeKey, getStats } from "../services/llmCache.js";
 import Contact from "../models/Contact.js";
 import { dpsFetch } from "../services/dpsFetch.js";
@@ -143,9 +144,85 @@ function orderModelsForTier(models, tier) {
   return [...models].sort((a, b) => score(a) - score(b));
 }
 
+const GEMINI_MODELS_SMART = [
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-flash-latest",
+  "gemini-2.0-flash",
+];
+const GEMINI_MODELS_FAST = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-flash-latest",
+  "gemini-2.0-flash",
+];
+
+export function llmConfigured() {
+  return Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY);
+}
+
+async function geminiGenerateUncached(
+  prompt,
+  maxTokens,
+  temperature,
+  apiKey,
+  tier = "smart"
+) {
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const models = tier === "fast" ? GEMINI_MODELS_FAST : GEMINI_MODELS_SMART;
+  let lastError;
+
+  for (const modelName of models) {
+    try {
+      console.log("Gemini request: model=" + modelName);
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        generationConfig: {
+          maxOutputTokens: maxTokens,
+          temperature,
+        },
+      });
+      const result = await model.generateContent(prompt);
+      const text = String(result?.response?.text() || "").trim();
+      if (text) return text;
+    } catch (error) {
+      lastError = error;
+      console.error(
+        `Gemini ${modelName} failed:`,
+        String(error?.message || error).slice(0, 120)
+      );
+    }
+  }
+
+  throw lastError || new Error("Gemini returned no text.");
+}
+
 export async function groqGenerate(prompt, maxTokens = 500, temperature = 0.7, tier = "smart") {
+  // Gemini is the primary provider when its key is configured; Groq is the
+  // fallback so AI features keep working if Gemini errors or is unavailable.
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (geminiKey) {
+    const geminiCacheKey = makeKey(
+      prompt,
+      maxTokens,
+      temperature,
+      `gemini|${geminiKey.slice(0, 8)}|${tier}`
+    );
+    try {
+      const text = await cached(geminiCacheKey, () =>
+        geminiGenerateUncached(prompt, maxTokens, temperature, geminiKey, tier)
+      );
+      if (text) return text;
+    } catch (error) {
+      console.error(
+        "Gemini generate failed, falling back to Groq:",
+        error?.message || error
+      );
+    }
+  }
+
   const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) throw new Error("GROQ_API_KEY not set");
+  if (!apiKey) throw new Error("No LLM provider configured.");
 
   // Serve identical requests from memory + coalesce concurrent duplicates.
   // Key includes maxTokens/temperature/tier so different settings don't collide.
@@ -256,8 +333,8 @@ export async function chatWithAssistant(req, res) {
     return res.status(400).json({ error: "Message too long (max 2000 chars)." });
   }
 
-  if (!process.env.GROQ_API_KEY) {
-    return res.status(503).json({ error: "AI assistant is not configured. Set GROQ_API_KEY in environment." });
+  if (!llmConfigured()) {
+    return res.status(503).json({ error: "AI assistant is not configured. Set GEMINI_API_KEY or GROQ_API_KEY in environment." });
   }
 
   try {
@@ -285,7 +362,7 @@ export async function generateContactSummary(req, res) {
     return res.status(400).json({ error: "Contact data is required." });
   }
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 
@@ -345,7 +422,7 @@ export async function generateCampaignCopy(req, res) {
     return res.status(400).json({ error: "Campaign goal is required." });
   }
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 
@@ -405,7 +482,7 @@ export async function naturalLanguageSearch(req, res) {
     return res.json({ matchedIds: [], explanation: "No contacts to search." });
   }
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 
@@ -453,7 +530,7 @@ export async function smartFollowUps(req, res) {
     return res.json({ suggestions: [] });
   }
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 
@@ -515,7 +592,7 @@ export async function aiScheduleAppointment(req, res) {
     return res.status(400).json({ error: "Scheduling request is required." });
   }
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 
@@ -550,7 +627,7 @@ If a field can't be determined, use null. Do not include markdown or explanation
 export async function smartReplySuggestions(req, res) {
   const { contact, messages = [] } = req.body ?? {};
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 
@@ -590,7 +667,7 @@ export async function autoTagContact(req, res) {
     return res.status(400).json({ error: "Contact data is required." });
   }
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 
@@ -632,7 +709,7 @@ export async function meetingPrepBrief(req, res) {
     return res.status(400).json({ error: "Appointment data is required." });
   }
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 
@@ -687,7 +764,7 @@ Keep each section concise. Use the headings exactly as shown. Use "-" for bullet
 export async function revenueInsights(req, res) {
   const { appointments = [], contacts = [], campaigns = [], emails = [] } = req.body ?? {};
 
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 
@@ -746,7 +823,7 @@ export async function polishMessage(req, res) {
   if (text.length > 4000) {
     return res.status(400).json({ error: "Text too long to polish." });
   }
-  if (!process.env.GROQ_API_KEY) {
+  if (!llmConfigured()) {
     return res.status(503).json({ error: "AI assistant is not configured." });
   }
 

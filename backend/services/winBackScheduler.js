@@ -6,7 +6,7 @@ import { withTextOnlyNotice } from "./twilioService.js";
 import { sendTrackedSms } from "./trackedSms.js";
 import { findInactiveContacts } from "./visitStats.js";
 import { logAudit } from "./auditLog.js";
-import { groqGenerate } from "../controllers/aiController.js";
+import { groqGenerate, llmConfigured } from "../controllers/aiController.js";
 import { renderPlaceholders } from "./placeholders.js";
 import { getSuppressedPhoneSet } from "./smsSuppression.js";
 import {
@@ -61,7 +61,7 @@ const personalize = renderPlaceholders;
 // Ask the LLM to write a unique win-back message for one client. Returns null
 // on any failure so callers fall back to the template text.
 async function aiWinBackBody({ contact, channel, visitCount, lastVisit, inactiveDays }) {
-  if (!process.env.GROQ_API_KEY) return null;
+  if (!llmConfigured()) return null;
   const firstName = contact.firstName || "there";
   const daysSince = lastVisit
     ? Math.max(1, Math.floor((Date.now() - new Date(`${lastVisit}T00:00:00Z`).getTime()) / 86400000))
