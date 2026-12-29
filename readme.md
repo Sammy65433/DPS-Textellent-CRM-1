@@ -11,7 +11,7 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 | Frontend | React, Vite, React Router, React Bootstrap, React Icons, Recharts, CSS |
 | Backend | Node.js, Express, MongoDB (Mongoose), JWT |
 | Email | Resend |
-| AI | Groq (LLM) |
+| AI | Gemini (primary), Groq (fallback) |
 | Hosting | Render |
 
 ## Applications & URLs
@@ -96,6 +96,7 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - Current responder status: inbound SMS is connected — the Twilio webhook stores inbound texts and the auto-responder sends SMS replies for out-of-office/after-hours settings. Inbound email processing is not connected, so email auto-replies are not sent yet
 - Birthday Greeting: the daily scheduler currently sends a fixed email around 9 AM ET to matching contacts and deduplicates by date; editable active/channel/message/send-time settings are saved for future delivery support and are not all used by the current scheduler
 - Channels: SMS only, Email only, or SMS + Email. SMS sends via the configured Twilio account; mock mode only applies when `MOCK_SMS=true`
+- AI Receptionist toggle: switches the Vapi phone line (+1 908 487-9934) between the full booking assistant and an after-hours "take a message" assistant by PATCHing the phone number's `assistantId` via the Vapi API. Requires `VAPI_API_KEY`, `VAPI_PHONE_NUMBER_ID`, `VAPI_ASSISTANT_ON_ID`, and `VAPI_ASSISTANT_OFF_ID`; if Vapi rejects the update the toggle reports an error and does not save
 - Dedicated guided tour explains each card, placeholders, testing, and current delivery limitations
 
 ### Analytics (Reports)
@@ -131,13 +132,29 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 - Per-recipient delivery tracking: every outbound SMS stores `twilioSid`, source, campaign, and delivery state; a signed Twilio status callback (`/api/messages/status-callback`) records sent/delivered/failed per message and rolls up into campaign `sendStats`
 - Retry worker: failed outbound SMS retries at 60s/5m/15m (max 3 attempts) after re-checking consent/suppression; MMS attachments are re-linked against the current public URL at retry time
 - Marketing email unsubscribe: every marketing email (campaigns, drip, birthday, win-back) carries an unsubscribe footer plus `List-Unsubscribe`/`List-Unsubscribe-Post` headers; the public `/api/email-preferences/unsubscribe` endpoint (GET confirm + POST one-click) sets `emailOptedOutAt` and clears email marketing consent
-- Voice calls: the Twilio voice webhook logs each inbound call to a `CallLog` matched to a contact by phone, shows calls inline in the contact conversation timeline, and a signed `/api/twilio/voice/status` callback records outcome and duration
+- Voice calls: inbound calls are logged to a `CallLog` matched to a contact by phone, shown inline in the contact conversation timeline and on the Voice Messages page; a signed `/api/twilio/voice/status` callback records outcome and duration
+
+### Voice Messages (AI Receptionist)
+- Dedicated `/voice-messages` page (sidebar: MAIN → Voice Messages) listing every inbound call with caller phone, matched contact, duration, status, priority flag, AI summary, taken message, and expandable transcript
+- Search across name/phone/message/transcript; filters for All / With messages / Priority / Unknown callers
+- Powered by Vapi: the Twilio number (+1 908 487-9934) is imported into Vapi, where the "Dps Tax Services Receptionist" assistant (voice agent "Alex") answers calls, takes messages, and books appointments; staff can turn the line on/off from Automations → AI Receptionist
+- Vapi end-of-call webhook → `POST /api/vapi/webhook` writes the `CallLog` (transcript, summary, message, outcome, priority) and appends a dated note to the matched contact — creating a new contact tagged `phone-message` (or `urgent`) when the caller is unknown; falls back to the callback number the agent confirmed when caller ID is withheld
+- `CallLog` fields: `summary`, `transcript`, `message`, `outcome`, `priority` (populated by the Vapi webhook; legacy Twilio calls only fill status/duration)
+- Optional shared-secret auth via `VAPI_WEBHOOK_SECRET` (sent as `x-vapi-secret`)
+
+### AI Phone Booking (Vapi tools)
+- The receptionist can book real appointments mid-call through two authenticated endpoints under `/api/vapi-tools` (shared secret `VAPI_TOOL_SECRET`, sent as `x-vapi-secret` or Bearer token)
+- `POST /api/vapi-tools/availability` — merges open slots across all five tax preparers for a date + service duration (service→duration catalog in `services/bookingCatalog.js` mirrors the DPS booking site; realty services excluded)
+- `POST /api/vapi-tools/book` — resolves which preparer is free at the requested slot, creates the appointment through the official DPS booking API (`DPS_API_URL/api/appointments`, which sends client confirmation + office notification emails), and appends a booking note to the CRM contact
+- Voice-call safety: each preparer lookup is capped at ~9s with an 8s upstream timeout, and merged availability is cached for 90s — tool calls always answer inside Vapi's timeout even when the DPS backend is cold; empty results are never cached
+- Vapi tool config lives in the dashboard (Tools → `check_availability`, `book_appointment`); the assistant system prompt drives the collect-details → read-back → confirm → book flow
 
 #### Twilio console setup
 - Phone number → "A MESSAGE COMES IN" webhook: `https://<backend>/api/messages/webhook` (HTTP POST)
 - Messaging Service/number status callback is set automatically per message via `TWILIO_STATUS_CALLBACK_URL` or `${PUBLIC_API_URL}/api/messages/status-callback`
 - Enable Advanced Opt-Out (or handle STOP/START keywords) so carrier-level blocks match the CRM suppression list
 - Phone number → "A CALL COMES IN" webhook: `https://<backend>/api/twilio/voice` (HTTP POST)
+  - Note: the Vapi receptionist number's webhook is managed by Vapi — do not override it; legacy Twilio-answered numbers still use this endpoint
 - Phone number → "Call status changes" webhook: `https://<backend>/api/twilio/voice/status` (HTTP POST)
 - Set `PUBLIC_API_URL` to the stable backend URL — unsubscribe links, MMS URLs, and status callbacks all depend on it
 
@@ -166,13 +183,14 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 ### Public DPS Website Assistant
 - Updated alongside the DPS booking/email work with the same current office hours and booking guidance used by the CRM
 - Customer-friendly suggested questions, concise bullets/steps, safe website links, conversation context, and clear missing-confirmation-email help
-- Instant answers for common business questions, Groq for other questions, and useful DPS fallback responses if the AI provider is unavailable
+- Instant answers for common business questions, Gemini (Groq fallback) for other questions, and useful DPS fallback responses if the AI provider is unavailable
 - DPS booking responses now report confirmation-email failures so customers know when a booking saved but its email did not send
 
 ### AI Performance (LLM Cache)
-- All Groq calls go through an in-memory response cache (`backend/services/llmCache.js`)
+- All LLM calls go through an in-memory response cache (`backend/services/llmCache.js`)
+- **Gemini is the primary provider** (`GEMINI_API_KEY`): `gemini-3.5-flash` for smart tasks, `gemini-3.5-flash-lite` for fast tasks, with older flash models as fallbacks; Groq (`GROQ_API_KEY`) is used automatically when Gemini errors or is not configured
 - Identical requests (same prompt + settings) served instantly from memory for 10 min
-- Concurrent identical requests coalesced into a single upstream Groq call
+- Concurrent identical requests coalesced into a single upstream call
 - Available-models list is cached too (no `/models` fetch on every AI call)
 - Failed/"high demand" responses and empty strings are never cached
 - LRU-bounded (200 entries) with periodic expiry sweep — no unbounded memory growth

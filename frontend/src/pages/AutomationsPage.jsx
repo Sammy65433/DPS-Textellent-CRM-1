@@ -46,6 +46,7 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
     const ah = getItem("after_hours");
     const bd = getItem("birthday");
     const wb = getItem("win_back");
+    const rc = getItem("receptionist");
 
     return (
         <AppLayout theme={theme} onToggleTheme={onToggleTheme}>
@@ -138,6 +139,28 @@ function AutomationsPage({ theme, onToggleTheme, alert }) {
                                         <Form.Control as="textarea" rows={2} value={ah?.emailMessage || ""} onChange={(e) => save("after_hours", { emailMessage: e.target.value })} placeholder="We are currently closed. We'll respond during business hours." />
                                     </Form.Group>
                                     {saving === "after_hours" && <span className="small text-muted">Saving...</span>}
+                                </Card.Body>
+                            </Card>
+                        </Col>
+
+                        {/* AI Receptionist */}
+                        <Col md={12}>
+                            <Card className="crm-card border-0" data-tour="automations-receptionist">
+                                <Card.Header className="card-header-clean d-flex justify-content-between align-items-center">
+                                    <span>AI Receptionist (Alex)</span>
+                                    <Form.Check
+                                        type="switch"
+                                        label={rc?.active ? "On" : "Off"}
+                                        checked={!!rc?.active}
+                                        disabled={saving === "receptionist"}
+                                        onChange={(e) => save("receptionist", { active: e.target.checked })}
+                                    />
+                                </Card.Header>
+                                <Card.Body>
+                                    <p className="small text-muted mb-2">
+                                        Controls the Vapi phone line <strong>+1 (908) 487-9934</strong>. On = Alex answers and can book appointments. Off = the number switches to the after-hours assistant.
+                                    </p>
+                                    {saving === "receptionist" && <span className="small text-muted">Updating phone line…</span>}
                                 </Card.Body>
                             </Card>
                         </Col>

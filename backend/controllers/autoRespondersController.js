@@ -2,7 +2,30 @@ import mongoose from "mongoose";
 import AutoResponder from "../models/AutoResponder.js";
 
 const DPS_SCOPE = "user123";
-const TYPES = ["out_of_office", "after_hours", "birthday", "win_back"];
+const TYPES = ["out_of_office", "after_hours", "birthday", "win_back", "receptionist"];
+
+// The "receptionist" automation toggles which Vapi assistant answers the
+// DPS phone line. ON points the number at the full booking assistant; OFF
+// points it at a lightweight "office closed / take a message" assistant.
+async function setVapiReceptionist(active) {
+  const apiKey = process.env.VAPI_API_KEY;
+  const phoneNumberId = process.env.VAPI_PHONE_NUMBER_ID;
+  const assistantId = active ? process.env.VAPI_ASSISTANT_ON_ID : process.env.VAPI_ASSISTANT_OFF_ID;
+  if (!apiKey || !phoneNumberId || !assistantId) {
+    throw new Error(
+      "AI receptionist toggle is not configured. Set VAPI_API_KEY, VAPI_PHONE_NUMBER_ID, VAPI_ASSISTANT_ON_ID and VAPI_ASSISTANT_OFF_ID."
+    );
+  }
+  const res = await fetch(`https://api.vapi.ai/phone-number/${phoneNumberId}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ assistantId }),
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`Vapi phone-number update failed (${res.status}): ${detail.slice(0, 300)}`);
+  }
+}
 
 export async function getAutoResponders(_req, res) {
   try {
@@ -47,6 +70,13 @@ export async function updateAutoResponder(req, res) {
       if (Number.isFinite(days) && days >= 1 && days <= 3650) item.inactiveDays = Math.floor(days);
     }
     if (req.body?.aiPersonalize !== undefined) item.aiPersonalize = !!req.body.aiPersonalize;
+    if (type === "receptionist" && req.body?.active !== undefined) {
+      try {
+        await setVapiReceptionist(item.active);
+      } catch (vapiErr) {
+        return res.status(502).json({ error: vapiErr.message });
+      }
+    }
     await item.save();
     return res.json(item);
   } catch (error) {

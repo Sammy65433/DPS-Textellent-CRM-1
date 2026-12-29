@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 const autoResponderSchema = new mongoose.Schema(
   {
     userId: { type: String, required: true, default: "user123" },
-    type: { type: String, enum: ["out_of_office", "after_hours", "birthday", "win_back"], required: true },
+    type: { type: String, enum: ["out_of_office", "after_hours", "birthday", "win_back", "receptionist"], required: true },
     active: { type: Boolean, default: false },
     channels: { type: String, enum: ["sms", "email", "both"], default: "both" },
     // separate messages per channel
