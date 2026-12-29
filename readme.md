@@ -170,6 +170,7 @@ A staff-facing CRM and outreach platform for DPS Professional Tax Services. Mana
 
 ### Settings
 - Account and app settings
+- Developer Support card with one-tap email (`mailto:`) and text (`sms:`) links to the developer for reporting issues
 - Light/Dark Mode toggle in the sidebar footer, with full labels when expanded and an icon-only button when collapsed; theme choice persists across pages and reloads
 
 ### Onboarding Tour

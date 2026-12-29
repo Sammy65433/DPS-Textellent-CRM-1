@@ -198,6 +198,27 @@ function SettingsPage({ theme, onToggleTheme, backdrop, onBackdropChange }) {
                 </Form.Text>
             </div>
             <SmsSuppressionCard />
+            <Card className="crm-card border-0 p-4 mt-4">
+                <h5>Developer Support</h5>
+                <p className="text-muted small mb-2">
+                    Something broken or behaving strangely? Reach the developer directly.
+                </p>
+                <div className="d-flex flex-wrap gap-2">
+                    <Button
+                        variant="outline-primary"
+                        size="sm"
+                        href="mailto:samuelrjacquet@gmail.com?subject=DPS%20CRM%20support%20request"
+                    >
+                        Email developer
+                    </Button>
+                    <Button variant="outline-success" size="sm" href="sms:2138174982">
+                        Text developer
+                    </Button>
+                </div>
+                <Form.Text className="text-muted d-block mt-2">
+                    samuelrjacquet@gmail.com &middot; (213) 817-4982
+                </Form.Text>
+            </Card>
         </AppLayout>
     );
 }
