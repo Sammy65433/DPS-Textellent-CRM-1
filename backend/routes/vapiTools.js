@@ -1,6 +1,8 @@
 import express from "express";
 import Contact from "../models/Contact.js";
+import Message from "../models/Message.js";
 import { dpsFetch } from "../services/dpsFetch.js";
+import { sendTrackedSms } from "../services/trackedSms.js";
 import {
   TAX_PREPARERS,
   durationForService,
@@ -10,6 +12,10 @@ import {
 const router = express.Router();
 const DPS_SCOPE = "user123";
 const DPS_API_URL = (process.env.DPS_API_URL || "").replace(/\/$/, "");
+const BOOKING_URL = (
+  process.env.DPS_BOOKING_URL || "https://www.dpstaxpro.com/booking"
+).trim();
+const LINK_TEXT_COOLDOWN_MS = 60 * 60 * 1000;
 
 const MAX_NOTES = 5000;
 
@@ -330,6 +336,55 @@ router.post("/book", requireVapiSecret, async (req, res) => {
   } catch (error) {
     console.error("Vapi booking failed:", error?.message || error);
     return res.status(502).json({ error: "Could not complete the booking." });
+  }
+});
+
+// POST /api/vapi-tools/send-link
+// Body: { phone } — texts the caller the self-serve booking link through
+// the CRM's Twilio line so it lands in Messages like any other outbound text.
+router.post("/send-link", requireVapiSecret, async (req, res) => {
+  const body = req.body ?? {};
+  const rawPhone =
+    body.phone ??
+    body.callbackNumber ??
+    body.callback_number ??
+    body.customerNumber ??
+    "";
+  const phone = digitsOnly(rawPhone);
+
+  if (!/^\d{10,15}$/.test(phone)) {
+    return res.status(400).json({
+      error: "phone must be a valid callback number (10-15 digits).",
+    });
+  }
+
+  try {
+    // Alex may call this twice in one call — don't spam the caller.
+    const recent = await Message.findOne({
+      userId: DPS_SCOPE,
+      toPhone: { $in: [phone, phone.slice(-10)] },
+      source: "ai-receptionist",
+      createdAt: { $gte: new Date(Date.now() - LINK_TEXT_COOLDOWN_MS) },
+    }).lean();
+
+    if (recent) {
+      return res.json({ ok: true, sent: false, reason: "already_sent" });
+    }
+
+    const result = await sendTrackedSms({
+      toPhone: phone,
+      body: `DPS Tax Services: book your appointment online here: ${BOOKING_URL}`,
+      source: "ai-receptionist",
+    });
+
+    if (!result?.ok) {
+      return res.status(502).json({ error: "Could not send the text." });
+    }
+
+    return res.json({ ok: true, sent: true });
+  } catch (error) {
+    console.error("Vapi send-link failed:", error?.message || error);
+    return res.status(502).json({ error: "Could not send the text." });
   }
 });
 
